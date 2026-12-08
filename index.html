@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>2027 義大利蜜月五大行程深度比較｜菁選・誠翔・雋品</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Noto+Sans+TC:wght@300;400;500;600;700&family=Noto+Serif+TC:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- 義大利三色細線頁頂裝飾 -->
+  <div class="tricolor-bar" aria-hidden="true">
+    <span class="tc-green"></span>
+    <span class="tc-ivory"></span>
+    <span class="tc-red"></span>
+  </div>
+
+  <!-- 置頂導覽列 -->
+  <header class="site-header" id="top">
+    <div class="container header-inner">
+      <a href="#top" class="brand">
+        <span class="brand-emblem" aria-hidden="true">✦</span>
+        <div class="brand-text">
+          <span class="brand-latin">VIAGGIO DI NOZZE · ITALIA</span>
+          <span class="brand-zh">2027 四月下旬義大利蜜月評比</span>
+        </div>
+      </a>
+      <nav class="main-nav" aria-label="主要導覽">
+        <a href="#overview">總覽卡片</a>
+        <a href="#spots-guide">景點圖鑑</a>
+        <a href="#matrix">核心比較表</a>
+        <a href="#route-map">路線地圖</a>
+        <a href="#daily-compare">逐日對照</a>
+        <a href="#departures">出團日曆</a>
+        <a href="#reviews">社群評價</a>
+        <a href="#checklist">決策清單</a>
+      </nav>
+      <button class="nav-toggle" id="navToggle" aria-label="切換選單">☰</button>
+    </div>
+  </header>
+
+  <!-- 英雄主視覺與四月下旬關鍵檔期警示 -->
+  <section class="hero">
+    <div class="hero-arch-bg" aria-hidden="true">
+      <svg viewBox="0 0 1200 380" preserveAspectRatio="none">
+        <path d="M80,380 L80,150 A110,110 0 0,1 300,150 L300,380" fill="none" stroke="rgba(184,138,68,0.14)" stroke-width="1.2"/>
+        <path d="M350,380 L350,120 A140,140 0 0,1 630,120 L630,380" fill="none" stroke="rgba(196,83,53,0.12)" stroke-width="1.2"/>
+        <path d="M680,380 L680,150 A110,110 0 0,1 900,150 L900,380" fill="none" stroke="rgba(61,107,78,0.13)" stroke-width="1.2"/>
+        <path d="M950,380 L950,170 A90,90 0 0,1 1130,170 L1130,380" fill="none" stroke="rgba(184,138,68,0.14)" stroke-width="1.2"/>
+      </svg>
+    </div>
+    <div class="container hero-content">
+      <div class="hero-eyebrow">
+        <span>LA DOLCE VITA</span>
+        <span class="dot">•</span>
+        <span>2027 LATE APRIL HONEYMOON SURVEY</span>
+      </div>
+      <h1 class="hero-title">義大利蜜月五大行程<br class="sp-br"/>深度比較指南</h1>
+      <p class="hero-subtitle">
+        鎖定 <strong>2027 年 4 月下旬</strong>蜜月檔期，完整對照<strong>菁選（幸福14日）</strong>、<strong>誠翔（愛不釋手14日／全星漫遊15日）</strong>與<strong>雋品（拾景輕奢14天／艷夏輕奢14天）</strong>官網逐日細節、真實牌價與社群口碑。
+      </p>
+
+      <!-- 關鍵檔期雷達警示盒 -->
+      <div class="timing-alert" id="timingAlert">
+        <div class="timing-alert-head">
+          <span class="alert-icon">🗓️</span>
+          <div>
+            <h2>2027 年 4 月下旬出發・檔期與成團狀態總覽</h2>
+            <p>五個行程在 <strong>4/15、4/20、4/27</strong> 皆有對應出發梯次，全面命中 2027 年 4 月下旬！其中菁選與誠翔皆已有梯次標示「即將成團」。</p>
+          </div>
+        </div>
+        <div class="timing-grid timing-grid-5" id="timingGrid"></div>
+      </div>
+    </div>
+  </section>
+
+  <main>
+    <!-- 1. 五大行程快覽卡片 & 量化長條圖 -->
+    <section class="section" id="overview">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">01 · PANORAMICA</span>
+          <h2 class="section-title">五大行程快速總覽</h2>
+          <p class="section-desc">一次並排對照天數、航空、4 月下旬牌價、星級連泊、米其林配置與各自獨家賣點。</p>
+        </div>
+
+        <div class="tour-cards-grid tour-cards-5" id="tourCardsGrid"></div>
+
+        <!-- 關鍵數據視覺化長條對比 -->
+        <div class="metrics-board">
+          <div class="metrics-board-header">
+            <h3>關鍵規格視覺化對比</h3>
+            <span class="muted-note">依據三家旅行社官網 2027 春夏行程表逐日盤點</span>
+          </div>
+          <div class="metrics-grid" id="metricsGrid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 義大利經典景點插畫圖鑑 -->
+    <section class="section section-tinted" id="spots-guide">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">02 · GUIDA AI LUOGHI</span>
+          <h2 class="section-title">義大利經典與獨家景點插畫圖鑑</h2>
+          <p class="section-desc">第一次規劃義大利蜜月必讀！精選 12 大核心與獨家差異景點，以義式水彩插畫帶你秒懂各地魅力，並直接標註五團造訪與住宿差異（點擊插畫可放大細看）。</p>
+        </div>
+
+        <div class="spots-toolbar">
+          <div class="tab-pills" id="spotsFilterTabs">
+            <button class="tab-pill active" data-spot-filter="all">全部景點 (12)</button>
+            <button class="tab-pill" data-spot-filter="exclusive">✨ 五團獨家／關鍵差異 (4)</button>
+            <button class="tab-pill" data-spot-filter="north">北義（米蘭・威尼斯・五漁村）</button>
+            <button class="tab-pill" data-spot-filter="central">中義・托斯卡納（佛羅倫斯・比薩・西恩納）</button>
+            <button class="tab-pill" data-spot-filter="rome">羅馬・梵蒂岡</button>
+            <button class="tab-pill" data-spot-filter="south">南義・海島與東岸</button>
+          </div>
+        </div>
+
+        <div class="spots-grid" id="spotsGrid"></div>
+      </div>
+    </section>
+
+    <!-- 3. 核心規格全方位比較表 -->
+    <section class="section" id="matrix">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">03 · CONFRONTO COMPLETO</span>
+          <h2 class="section-title">全方位核心比較表</h2>
+          <p class="section-desc">涵蓋檔期價格、航空行李、飯店連泊、米其林餐食與 22 大必訪景點；可開啟「僅看差異項目」迅速看穿五團真正分野。</p>
+        </div>
+
+        <div class="matrix-toolbar">
+          <div class="tab-pills" id="matrixTabs">
+            <button class="tab-pill active" data-cat="all">全部項目</button>
+            <button class="tab-pill" data-cat="price">檔期與團費</button>
+            <button class="tab-pill" data-cat="transport">航班與交通</button>
+            <button class="tab-pill" data-cat="hotel">住宿與連泊</button>
+            <button class="tab-pill" data-cat="dining">餐食與米其林</button>
+            <button class="tab-pill" data-cat="attractions">22大景點與亮點</button>
+            <button class="tab-pill" data-cat="inclusions">包含與保險</button>
+          </div>
+          <label class="diff-toggle">
+            <input type="checkbox" id="onlyDiffToggle" />
+            <span>✨ 僅顯示關鍵差異項目</span>
+          </label>
+        </div>
+
+        <div class="table-scroll-wrap">
+          <table class="compare-table compare-table-5" id="compareTable">
+            <thead>
+              <tr id="compareTableHead"></tr>
+            </thead>
+            <tbody id="compareTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. 義大利互動路線地圖 -->
+    <section class="section section-tinted" id="route-map">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">04 · ITINERARIO SULLA MAPPA</span>
+          <h2 class="section-title">義大利互動路線與連泊地圖</h2>
+          <p class="section-desc">點選任一行程觀看進出點、國內段航班、高速火車與五星連泊分布；開啟雙團疊加即可比較「拾景西恩納／奧爾維耶托」與其他路線差異。</p>
+        </div>
+
+        <div class="map-controls">
+          <div class="map-tour-selector" id="mapPrimarySelector"></div>
+          <div class="map-overlay-selector">
+            <label for="mapCompareSelect">疊加對照另一團：</label>
+            <select id="mapCompareSelect">
+              <option value="">不疊加（單團檢視）</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="map-layout">
+          <div class="panel map-canvas-panel">
+            <div class="map-legend">
+              <span><i class="lg-dot lg-solid"></i> 專車／巴士</span>
+              <span><i class="lg-dot lg-train"></i> 高速火車</span>
+              <span><i class="lg-dot lg-flight"></i> 國內班機</span>
+              <span><i class="lg-ring"></i> 五星住宿</span>
+              <span><i class="lg-big"></i> 連泊 2 晚</span>
+            </div>
+            <div class="svg-map-wrap" id="svgMapWrap"></div>
+            <div class="map-tooltip" id="mapTooltip" hidden></div>
+          </div>
+
+          <div class="panel map-detail-panel" id="mapDetailPanel"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. 逐日行程並排對照器 -->
+    <section class="section" id="daily-compare">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">05 · GIORNO PER GIORNO</span>
+          <h2 class="section-title">逐日行程並排對照器</h2>
+          <p class="section-desc">自由勾選 2～5 團並排比較每天路線、早午晚餐食與飯店清單，或使用下方「熱門對決」一鍵切換 PK 組合。</p>
+        </div>
+
+        <div class="daily-toolbar">
+          <div class="daily-tour-checks" id="dailyTourChecks"></div>
+          <div class="quick-pair-btns">
+            <span>熱門對決：</span>
+            <button class="mini-btn" data-pair="bt_shijing,bt_yanxia">⚔️ 雋品內戰（拾景 vs 艷夏）</button>
+            <button class="mini-btn" data-pair="primo14,bt_shijing,bt_yanxia">🏆 4月下旬高CP三強（菁選 vs 雋品雙雄）</button>
+            <button class="mini-btn" data-pair="primo14,makoto14">💎 菁選 vs 誠翔愛不釋手</button>
+            <button class="mini-btn" data-pair="makoto14,makoto15">✨ 誠翔內戰（14日 vs 15日）</button>
+            <button class="mini-btn active" data-pair="all">顯示全部 5 團</button>
+          </div>
+        </div>
+
+        <div class="region-filter-bar" id="regionFilterBar">
+          <button class="region-pill active" data-region="all">全部天數</button>
+          <button class="region-pill" data-region="michelin">⭐ 米其林＆洞穴／酒莊大餐日</button>
+          <button class="region-pill" data-region="south">🌊 南義・卡布里・馬特拉</button>
+          <button class="region-pill" data-region="rome">🏛️ 羅馬・梵蒂岡</button>
+          <button class="region-pill" data-region="florence">🎨 佛羅倫斯・托斯卡納（西恩納／五漁村）</button>
+          <button class="region-pill" data-region="venice">🎭 威尼斯・彩色島</button>
+          <button class="region-pill" data-region="milan">🛍️ 米蘭</button>
+        </div>
+
+        <div class="daily-grid-wrap" id="dailyGridWrap"></div>
+      </div>
+    </section>
+
+    <!-- 6. 2027 春夏出團日期與價格一覽 -->
+    <section class="section section-tinted" id="departures">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">06 · CALENDARIO 2027</span>
+          <h2 class="section-title">2027 年 3–6 月出發梯次與牌價一覽</h2>
+          <p class="section-desc">依出發日期排序對照五團梯次、牌價與成團狀態，一眼找出最貼合婚假的黃金出發日。</p>
+        </div>
+
+        <div class="dep-toolbar">
+          <div class="tab-pills" id="depMonthTabs">
+            <button class="tab-pill active" data-month="lateApril">🔥 4 月下旬焦點（4/15–4/27）</button>
+            <button class="tab-pill" data-month="04">2027 年 4 月</button>
+            <button class="tab-pill" data-month="05">2027 年 5 月</button>
+            <button class="tab-pill" data-month="06">2027 年 6 月</button>
+            <button class="tab-pill" data-month="all">全部 3–6 月梯次</button>
+          </div>
+          <div class="dep-tour-filter" id="depTourFilter"></div>
+        </div>
+
+        <div class="table-scroll-wrap">
+          <table class="dep-table">
+            <thead>
+              <tr>
+                <th>出發日期</th>
+                <th>旅行社與行程</th>
+                <th>天數／航空</th>
+                <th>官網牌價</th>
+                <th>報名狀態</th>
+                <th>重要備註（飯店／連假）</th>
+              </tr>
+            </thead>
+            <tbody id="depTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. 社群平台真實評價整理 -->
+    <section class="section" id="reviews">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">07 · OPINIONI DELLA COMMUNITY</span>
+          <h2 class="section-title">社群平台真實評價與心得彙整</h2>
+          <p class="section-desc">綜合 PTT（GetMarry／EuropeTravel）、Dcard（結婚板／旅遊板）、Threads、WeddingDay、VeryWed、Mobile01 與背包客棧之正反真實反饋。</p>
+        </div>
+
+        <div class="review-toolbar">
+          <div class="tab-pills" id="reviewAgencyTabs">
+            <button class="tab-pill active" data-agency="all">三家旅行社並陳</button>
+            <button class="tab-pill" data-agency="primo14">菁選旅遊</button>
+            <button class="tab-pill" data-agency="makoto14">誠翔運通</button>
+            <button class="tab-pill" data-agency="bt_shijing">雋品旅行社</button>
+          </div>
+          <div class="sentiment-pills" id="reviewSentimentTabs">
+            <button class="mini-btn active" data-sent="all">優缺點並陳</button>
+            <button class="mini-btn" data-sent="pros">👍 僅看好評亮點</button>
+            <button class="mini-btn" data-sent="cons">⚠️ 僅看反推與地雷提醒</button>
+          </div>
+        </div>
+
+        <div class="reviews-grid" id="reviewsGrid"></div>
+      </div>
+    </section>
+
+    <!-- 8. 最終決策建議與洽詢業務必問清單 -->
+    <section class="section section-tinted" id="checklist">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">08 · CONSIGLI FINALI</span>
+          <h2 class="section-title">五大行程選擇懶人包 ＆ 問業務必問 6 題</h2>
+          <p class="section-desc">對照你們的旅遊偏好快速收斂最終名單，並勾選清單紀錄業務回覆。</p>
+        </div>
+
+        <div class="verdict-grid verdict-grid-5">
+          <article class="verdict-card" style="--accent:#C45335">
+            <span class="verdict-tag">全星米其林＋無腦吃首選</span>
+            <h3>選「菁選・幸福 14 日」如果⋯</h3>
+            <ul>
+              <li>鎖定 <strong>4/20 或 4/27</strong>，重視兩團已「即將成團」的高成團確定性</li>
+              <li>想集滿 <strong>米其林 3+2+1 全星</strong>，且只想要 <strong>2 餐自理</strong>最省心</li>
+              <li>希望馬特拉住五星，同時保有威尼斯本島＋佛羅倫斯＋羅馬五星連泊</li>
+            </ul>
+          </article>
+
+          <article class="verdict-card" style="--accent:#8B2635">
+            <span class="verdict-tag">極致奢華儀式感首選</span>
+            <h3>選「誠翔・愛不釋手 14 日」如果⋯</h3>
+            <ul>
+              <li>鎖定 <strong>4/20 或 4/27</strong>，預算寬裕，蜜月就要住最好吃最浪漫</li>
+              <li>夢想打卡<strong>世界十大洞穴餐廳</strong>＋<strong>6 晚頂級五星連泊</strong>（Anantara 宮殿＋威尼斯＋馬特拉）</li>
+              <li>在意搭火車大行李由遊覽車專送，且不介意 4 餐自理自由覓食</li>
+            </ul>
+          </article>
+
+          <article class="verdict-card" style="--accent:#1E5B70">
+            <span class="verdict-tag">五漁村＋四城連泊 15 日全能王</span>
+            <h3>選「誠翔・全星漫遊 15 日」如果⋯</h3>
+            <ul>
+              <li>鎖定 <strong>4/15（4/15–4/29，即將成團）</strong>出發，享受 15 天最充裕節奏</li>
+              <li>想要<strong>五漁村＋四大城連泊＋1+2+3 全星米其林</strong>全部打包</li>
+              <li>看重 15 天超低每日均價，不介意羅馬住外圍四星與不住卡布里島</li>
+            </ul>
+          </article>
+
+          <article class="verdict-card" style="--accent:#3D6B4E">
+            <span class="verdict-tag">托斯卡納酒莊深度控首選</span>
+            <h3>選「雋品・拾景輕奢 14 天」如果⋯</h3>
+            <ul>
+              <li>鎖定 <strong>4/20 或 4/27</strong>，想比菁選/誠翔省下 1.1 萬～1.7 萬/人</li>
+              <li>超想造訪<strong>西恩納貝殼廣場＋托斯卡納酒莊品酒＋奧爾維耶托懸崖古城</strong></li>
+              <li>喜歡 Day 3 全日悠閒玩卡布里島，不介意威尼斯集中在 Day 7 一天走完</li>
+            </ul>
+          </article>
+
+          <article class="verdict-card" style="--accent:#A67526">
+            <span class="verdict-tag">五團最省預算＋水都悠閒首選</span>
+            <h3>選「雋品・艷夏輕奢 14 天」如果⋯</h3>
+            <ul>
+              <li>鎖定 <strong>4/20 或 4/27</strong>，追求<strong>五團最低價 NT$232,900</strong> 把省下的 3–4 萬拿去買精品</li>
+              <li>同時要<strong>保證卡布里住島＋威尼斯本島／佛羅倫斯／羅馬五星三城連泊＋托斯卡尼莊園</strong></li>
+              <li>偏好比拾景多半天待在威尼斯本島慢慢散步（Day 8 下午 15:05 才搭高鐵）</li>
+            </ul>
+          </article>
+        </div>
+
+        <div class="panel checklist-panel">
+          <div class="checklist-head">
+            <div>
+              <h3 class="panel-title">📋 聯絡旅行社業務・必問 6 大關鍵問題</h3>
+              <p class="muted-note">可點擊勾選紀錄你們已向業務確認的項目（勾選狀態會自動儲存於瀏覽器）。</p>
+            </div>
+            <span class="checklist-progress" id="checklistProgress">0 / 6 已確認</span>
+          </div>
+          <div class="checklist-items" id="checklistItems"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <div class="footer-brand">VIAGGIO DI NOZZE · ITALIA 2027</div>
+        <p>本互動比較網頁資料擷取自菁選旅遊、誠翔運通、雋品旅行社官網（2026/12/06）及 PTT／Dcard／婚禮社群公開分享，僅供蜜月決策比較參考；實際價格、成團數與飯店餐廳名單請以各旅行社最新公告與行前說明會為準。</p>
+      </div>
+      <div class="footer-links">
+        <a href="https://www.primotour.com.tw/%E7%BE%A9%E5%A4%A7%E5%88%A9/%E5%A4%8F-%E5%B9%B8%E7%A6%8F%E7%B3%BB%E5%88%97-%E8%8F%AF%E8%88%AA%E7%9B%B4%E9%A3%9B%E7%BE%A9%E5%A4%A7%E5%88%A914%E6%97%A5" target="_blank" rel="noopener">菁選幸福 ↗</a>
+        <a href="https://www.makoto.com.tw/itinerary/areas/sn/countries/ei/dailys/cbe01d70-9d22-11f1-ae02-412e988c6db1/features" target="_blank" rel="noopener">誠翔愛不釋手 ↗</a>
+        <a href="https://www.makoto.com.tw/itinerary/areas/sn/countries/ei/dailys/7dae1a10-e232-11f1-a9b2-4f6e978ccb8a/features" target="_blank" rel="noopener">誠翔全星漫遊 ↗</a>
+        <a href="https://www.bttravel.com.tw/tour/tour_feature/P2026092315253506" target="_blank" rel="noopener">雋品拾景輕奢 ↗</a>
+        <a href="https://www.bttravel.com.tw/tour/tour_feature/P2026092211565172" target="_blank" rel="noopener">雋品艷夏輕奢 ↗</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- 景點插畫放大燈箱 Modal -->
+  <div class="spot-modal" id="spotModal" hidden role="dialog" aria-modal="true" aria-labelledby="spotModalTitle">
+    <div class="spot-modal-backdrop" id="spotModalBackdrop"></div>
+    <div class="spot-modal-dialog">
+      <button class="spot-modal-close" id="spotModalClose" aria-label="關閉視窗">✕</button>
+      <div class="spot-modal-body" id="spotModalBody"></div>
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

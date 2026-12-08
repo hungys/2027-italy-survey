@@ -1,0 +1,1218 @@
+// 2027 義大利蜜月五大行程互動比較應用程式
+
+(function () {
+  const DATA = window.ITALY_DATA;
+  const TOURS = DATA.tours;
+
+  const fmtNT = (n) => "NT$" + Number(n).toLocaleString("zh-TW");
+  const getTour = (id) => TOURS.find((t) => t.id === id);
+
+  /* --------------------------------------------------------------------------
+     0. 行動版導覽列切換
+  -------------------------------------------------------------------------- */
+  const navToggle = document.getElementById("navToggle");
+  const mainNav = document.querySelector(".main-nav");
+  if (navToggle && mainNav) {
+    navToggle.addEventListener("click", () => mainNav.classList.toggle("open"));
+    mainNav.querySelectorAll("a").forEach((a) =>
+      a.addEventListener("click", () => mainNav.classList.remove("open"))
+    );
+  }
+
+  /* --------------------------------------------------------------------------
+     1. 英雄區：2027 年 4 月下旬檔期雷達
+  -------------------------------------------------------------------------- */
+  function renderTimingAlert() {
+    const grid = document.getElementById("timingGrid");
+    grid.innerHTML = TOURS.map((t) => {
+      const chipCls =
+        t.aprilFit === "perfect"
+          ? "status-perfect"
+          : t.aprilFit === "adjust"
+          ? "status-adjust"
+          : "status-unavailable";
+      const icon =
+        t.aprilFit === "perfect" ? "✅ " : t.aprilFit === "adjust" ? "⚠️ " : "🚫 ";
+      return `
+        <div class="timing-pill">
+          <div class="timing-pill-top">
+            <span class="timing-tour-name">
+              <i class="tour-dot" style="background:${t.color}"></i>
+              ${t.shortName}
+            </span>
+            <span class="status-chip ${chipCls}">${icon}${t.aprilFitLabel}</span>
+          </div>
+          <p class="timing-pill-note">${t.aprilFitNote}</p>
+        </div>
+      `;
+    }).join("");
+  }
+
+  /* --------------------------------------------------------------------------
+     2. 總覽卡片 & 視覺化數據長條板
+  -------------------------------------------------------------------------- */
+  function renderTourCards() {
+    const grid = document.getElementById("tourCardsGrid");
+    grid.innerHTML = TOURS.map((t) => {
+      const priceLabel = "2027/4月下旬牌價";
+      return `
+        <article class="tour-card" style="--accent:${t.color}">
+          <div class="tc-header">
+            <span class="tc-agency">${t.agency}</span>
+            <span class="tc-days">${t.days} 天 ${t.nightsLocal} 晚</span>
+          </div>
+          <h3 class="tc-name">${t.name}</h3>
+          <p class="tc-tagline">${t.tagline}</p>
+
+          <div class="tc-price-box">
+            <span class="tc-price-label">${priceLabel}</span>
+            <div class="tc-price-row">
+              <span class="tc-price-val">${fmtNT(t.lateAprilPrice)}</span>
+              <span class="tc-price-day">${fmtNT(t.pricePerDay)}/天</span>
+            </div>
+          </div>
+
+          <div class="tc-stats">
+            <div class="tc-stat">
+              <span class="tc-stat-k">五星晚數</span>
+              <span class="tc-stat-v">${t.fiveStarNights} 晚五星</span>
+            </div>
+            <div class="tc-stat">
+              <span class="tc-stat-k">連泊城市</span>
+              <span class="tc-stat-v">${t.consecutiveStaysCount} 城連泊</span>
+            </div>
+            <div class="tc-stat">
+              <span class="tc-stat-k">米其林摘星</span>
+              <span class="tc-stat-v">${t.michelinStars.join("+")}★${t.id === "makoto14" ? "+洞穴" : ""}</span>
+            </div>
+            <div class="tc-stat">
+              <span class="tc-stat-k">自理／中式</span>
+              <span class="tc-stat-v">${t.selfMeals}自理 / ${t.chineseMeals}中</span>
+            </div>
+          </div>
+
+          <ul class="tc-highlights">
+            <li>${t.pros[0]}</li>
+            <li>${t.pros[1]}</li>
+            <li class="is-con">留意：${t.cons[0]}</li>
+          </ul>
+
+          <div class="tc-footer">
+            <a class="tc-link" href="${t.url}" target="_blank" rel="noopener">官網行程 ↗</a>
+            <button class="tc-jump-btn" data-map-tour="${t.id}">路線地圖</button>
+          </div>
+        </article>
+      `;
+    }).join("");
+
+    grid.querySelectorAll("[data-map-tour]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        setMapPrimary(btn.dataset.mapTour);
+        document.getElementById("route-map").scrollIntoView({ behavior: "smooth" });
+      });
+    });
+  }
+
+  function renderMetricsBoard() {
+    const metrics = [
+      {
+        title: "🏨 五星級住宿總晚數（越多越奢華）",
+        max: 6,
+        items: TOURS.map((t) => ({
+          name: t.shortName,
+          val: t.fiveStarNights,
+          label: `${t.fiveStarNights} 晚`,
+          color: t.color
+        }))
+      },
+      {
+        title: "💰 4月下旬牌價（越低越省預算）",
+        max: 260000,
+        items: TOURS.map((t) => ({
+          name: t.shortName,
+          val: t.lateAprilPrice,
+          label: fmtNT(t.lateAprilPrice),
+          color: t.color
+        }))
+      },
+      {
+        title: "🍽️ 自理＋中式餐合計（越少越無腦）",
+        max: 8,
+        items: TOURS.map((t) => ({
+          name: t.shortName,
+          val: t.selfMeals + t.chineseMeals,
+          label: `${t.selfMeals}自理＋${t.chineseMeals}中式`,
+          color: t.color
+        }))
+      },
+      {
+        title: "🛏️ 連泊城市數＆卡布里是否住島",
+        max: 4,
+        items: TOURS.map((t) => ({
+          name: t.shortName,
+          val: t.consecutiveStaysCount,
+          label: `${t.consecutiveStaysCount}城連泊｜${t.capriOvernight ? "卡布里住島" : "不住島"}`,
+          color: t.color
+        }))
+      }
+    ];
+
+    const grid = document.getElementById("metricsGrid");
+    grid.innerHTML = metrics
+      .map(
+        (m) => `
+      <div class="metric-card">
+        <h4 class="metric-title">${m.title}</h4>
+        ${m.items
+          .map(
+            (it) => `
+          <div class="metric-row">
+            <div class="metric-row-top">
+              <span>${it.name}</span>
+              <strong>${it.label}</strong>
+            </div>
+            <div class="metric-track">
+              <div class="metric-fill" style="width:${Math.max(12, Math.round((it.val / m.max) * 100))}%;background:${it.color}"></div>
+            </div>
+          </div>
+        `
+          )
+          .join("")}
+      </div>
+    `
+      )
+      .join("");
+  }
+
+  /* --------------------------------------------------------------------------
+     2.5 義大利經典景點插畫圖鑑 & 燈箱放大
+  -------------------------------------------------------------------------- */
+  let activeSpotFilter = "all";
+
+  function openSpotModal(spot) {
+    const modal = document.getElementById("spotModal");
+    const body = document.getElementById("spotModalBody");
+    body.innerHTML = `
+      <img class="spot-modal-img" src="${spot.image}" alt="${spot.name} 插畫" />
+      <div class="spot-modal-content">
+        <div>
+          <span class="spot-latin">${spot.italianName} · ${spot.regionLabel}${spot.unesco ? " · UNESCO 世界遺產" : ""}</span>
+          <h3 class="spot-title" id="spotModalTitle" style="font-size:23px">${spot.name}</h3>
+          <p class="spot-tagline" style="margin-top:4px">${spot.tagline}</p>
+        </div>
+        <p class="spot-summary" style="font-size:14.2px">${spot.summary}</p>
+        <div class="spot-highlights">
+          ${spot.highlights.map((h) => `<span class="spot-hl-pill">✦ ${h}</span>`).join("")}
+        </div>
+        <div class="spot-tip"><strong>🗓️ 四月下旬旅遊小提醒：</strong>${spot.aprilTip}</div>
+        <div class="spot-coverage">
+          ${spot.tourCoverage.map((c) => `<div class="spot-cov-row cov-${c.style}">${c.label}</div>`).join("")}
+        </div>
+      </div>
+    `;
+    modal.hidden = false;
+    document.body.style.overflow = "hidden";
+  }
+
+  function closeSpotModal() {
+    const modal = document.getElementById("spotModal");
+    if (!modal || modal.hidden) return;
+    modal.hidden = true;
+    document.body.style.overflow = "";
+  }
+
+  function renderSpotsGuide() {
+    const grid = document.getElementById("spotsGrid");
+    if (!grid || !DATA.spots) return;
+
+    const list = DATA.spots.filter((s) => {
+      if (activeSpotFilter === "all") return true;
+      if (activeSpotFilter === "exclusive") return s.exclusive;
+      return s.region === activeSpotFilter;
+    });
+
+    grid.innerHTML = list
+      .map(
+        (s) => `
+      <article class="spot-card ${s.exclusive ? "is-exclusive" : ""}" data-spot-id="${s.id}">
+        <div class="spot-media" role="button" tabindex="0" aria-label="放大檢視 ${s.name}">
+          <img src="${s.image}" alt="${s.name} 義式水彩插畫" loading="lazy" />
+          <div class="spot-media-overlay"></div>
+          <span class="spot-badge-tl ${s.exclusive ? "is-exclusive" : ""}">${s.regionLabel}</span>
+          ${s.unesco ? '<span class="spot-badge-tr">UNESCO 世界遺產</span>' : ""}
+          <span class="spot-zoom-hint">🔍 點擊放大</span>
+        </div>
+        <div class="spot-body">
+          <div>
+            <span class="spot-latin">${s.italianName}</span>
+            <h3 class="spot-title">${s.name}</h3>
+          </div>
+          <p class="spot-tagline">${s.tagline}</p>
+          <p class="spot-summary">${s.summary}</p>
+          <div class="spot-highlights">
+            ${s.highlights.map((h) => `<span class="spot-hl-pill">${h}</span>`).join("")}
+          </div>
+          <div class="spot-tip"><strong>🗓️ 4月下旬提醒：</strong>${s.aprilTip}</div>
+          <div class="spot-coverage">
+            ${s.tourCoverage.map((c) => `<div class="spot-cov-row cov-${c.style}">${c.label}</div>`).join("")}
+          </div>
+        </div>
+      </article>
+    `
+      )
+      .join("");
+  }
+
+  function initSpotsGuide() {
+    const tabs = document.getElementById("spotsFilterTabs");
+    const grid = document.getElementById("spotsGrid");
+    if (!tabs || !grid) return;
+
+    tabs.addEventListener("click", (e) => {
+      const btn = e.target.closest(".tab-pill");
+      if (!btn) return;
+      tabs.querySelectorAll(".tab-pill").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      activeSpotFilter = btn.dataset.spotFilter;
+      renderSpotsGuide();
+    });
+
+    const handleCardOpen = (el) => {
+      const card = el.closest(".spot-card");
+      if (!card) return;
+      const spot = DATA.spots.find((s) => s.id === card.dataset.spotId);
+      if (spot) openSpotModal(spot);
+    };
+
+    grid.addEventListener("click", (e) => {
+      const media = e.target.closest(".spot-media");
+      if (media) handleCardOpen(media);
+    });
+    grid.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        const media = e.target.closest(".spot-media");
+        if (media) {
+          e.preventDefault();
+          handleCardOpen(media);
+        }
+      }
+    });
+
+    document.getElementById("spotModalClose").addEventListener("click", closeSpotModal);
+    document.getElementById("spotModalBackdrop").addEventListener("click", closeSpotModal);
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeSpotModal();
+    });
+
+    renderSpotsGuide();
+  }
+
+  /* --------------------------------------------------------------------------
+     3. 核心規格全方位比較矩陣
+  -------------------------------------------------------------------------- */
+  const MATRIX_SECTIONS = [
+    {
+      cat: "price",
+      title: "🗓️ 檔期與團費比較",
+      rows: [
+        {
+          label: "2027 年 4 月下旬適配度",
+          diff: true,
+          render: (t) => {
+            const cls =
+              t.aprilFit === "perfect"
+                ? "cell-yes"
+                : t.aprilFit === "adjust"
+                ? "cell-star"
+                : "cell-warn";
+            return `<span class="${cls}">${t.aprilFitLabel}</span><br/><small>${t.aprilFitNote}</small>`;
+          }
+        },
+        {
+          label: "天數 / 當地住宿晚數",
+          diff: true,
+          render: (t) => `<strong>${t.days} 天</strong>（機上 2 晚＋當地 ${t.nightsLocal} 晚）`
+        },
+        {
+          label: "2027 年 4 月下旬牌價",
+          diff: true,
+          render: (t) =>
+            `<strong>${fmtNT(t.lateAprilPrice)}</strong><br/><small>每日均價約 ${fmtNT(t.pricePerDay)}</small>`
+        },
+        {
+          label: "春夏牌價區間（3–6月）",
+          diff: false,
+          render: (t) => t.priceRangeLabel
+        },
+        {
+          label: "早鳥與蜜月優惠疊加",
+          diff: true,
+          render: (t) =>
+            `每人最高折約 <strong>${fmtNT(t.maxDiscountPerPerson)}</strong><br/><small>${t.discountNote}</small>`
+        }
+      ]
+    },
+    {
+      cat: "transport",
+      title: "✈️ 航班、火車與行李動線",
+      rows: [
+        {
+          label: "國際直飛航空與進出點",
+          diff: true,
+          render: (t) => `<strong>${t.airline}</strong><br/><small>${t.flightSummary}</small>`
+        },
+        {
+          label: "義大利國內線班機",
+          diff: false,
+          render: (t) => `<strong>${t.domesticFlights} 段國內班機</strong><br/><small>${t.domesticFlightDesc}</small>`
+        },
+        {
+          label: "高速火車 / 區間火車",
+          diff: true,
+          render: (t) => `<strong>${t.trains} 段</strong><br/><small>${t.trainDesc}</small>`
+        },
+        {
+          label: "托運行李與搬運貼心度",
+          diff: true,
+          render: (t) => t.baggage
+        }
+      ]
+    },
+    {
+      cat: "hotel",
+      title: "🏨 住宿星等與連泊分布",
+      rows: [
+        {
+          label: "五星飯店總晚數",
+          diff: true,
+          render: (t) =>
+            t.fiveStarNights >= 5
+              ? `<span class="cell-star">★ ${t.fiveStarNights} 晚五星</span><br/><small>${t.fiveStarDetail}</small>`
+              : `<strong>${t.fiveStarNights} 晚五星</strong><br/><small>${t.fiveStarDetail}</small>`
+        },
+        {
+          label: "連泊城市一覽",
+          diff: true,
+          render: (t) =>
+            `<strong>${t.consecutiveStaysCount} 城連泊</strong>：<br/>` +
+            t.consecutiveStays.map((s) => `• ${s}`).join("<br/>")
+        },
+        {
+          label: "威尼斯住宿位置與停留",
+          diff: true,
+          render: (t) => t.veniceIslandStay
+        },
+        {
+          label: "羅馬住宿等級與位置",
+          diff: true,
+          render: (t) => t.romeHotelLoc
+        },
+        {
+          label: "卡布里島是否住島",
+          diff: true,
+          render: (t) =>
+            t.capriOvernight
+              ? `<span class="cell-yes">✓ 入住卡布里島 1 晚</span><br/><small>${t.capriNote}</small>`
+              : `<span class="cell-no">✕ 不住卡布里島</span><br/><small>${t.capriNote}</small>`
+        }
+      ]
+    },
+    {
+      cat: "dining",
+      title: "🍷 米其林星級與餐食節奏",
+      rows: [
+        {
+          label: "米其林星級配置",
+          diff: true,
+          render: (t) => `<span class="cell-star">${t.michelinSummary}</span>`
+        },
+        {
+          label: "特色餐飲最大亮點",
+          diff: true,
+          render: (t) => t.specialDining
+        },
+        {
+          label: "自理餐次數（越少越無腦）",
+          diff: true,
+          render: (t) =>
+            t.selfMeals <= 2
+              ? `<span class="cell-yes">僅 ${t.selfMeals} 餐自理</span>（共 ${t.totalMainMeals} 正餐）`
+              : `<strong>${t.selfMeals} 餐自理</strong>（共 ${t.totalMainMeals} 正餐）`
+        },
+        {
+          label: "中式七菜一湯次數",
+          diff: true,
+          render: (t) => `${t.chineseMeals} 餐中式`
+        },
+        {
+          label: "酒水與飲水政策",
+          diff: true,
+          render: (t) => t.drinksPolicy
+        }
+      ]
+    },
+    {
+      cat: "attractions",
+      title: "📍 義大利 22 大必訪景點與贈品對照",
+      rows: DATA.attractionRows.map((ar) => ({
+        label: `${ar.name} <small style="color:#8A7C70;font-weight:400">(${ar.region})</small>`,
+        diff: Boolean(ar.diffImportant),
+        render: (t) => {
+          const val = t.attractions[ar.key];
+          if (!val) return `<span class="cell-no">✕ 未安排</span>`;
+          if (
+            String(val).includes("獨家") ||
+            String(val).includes("保證入住") ||
+            String(val).includes("贈送")
+          ) {
+            return `<span class="cell-star">★ ${val}</span>`;
+          }
+          return `<span class="cell-yes">✓</span> ${val}`;
+        }
+      }))
+    },
+    {
+      cat: "inclusions",
+      title: "🛡️ 費用包含、訂金與旅遊保險",
+      rows: [
+        {
+          label: "訂金、小費與保險明細",
+          diff: false,
+          render: (t) => `訂金 ${t.deposit}<br/><small>${t.inclusions}</small>`
+        }
+      ]
+    }
+  ];
+
+  let activeMatrixCat = "all";
+  let onlyDiff = false;
+
+  function renderMatrix() {
+    const head = document.getElementById("compareTableHead");
+    head.innerHTML =
+      `<th>比較項目</th>` +
+      TOURS.map(
+        (t) => `
+      <th style="--accent:${t.color}; border-top: 4px solid ${t.color}">
+        <div class="th-tour-head">
+          <span class="th-tour-badge">${t.agency}</span>
+          <span class="th-tour-title">${t.shortName}</span>
+          <span class="th-tour-sub">${t.days}天 · ${fmtNT(t.lateAprilPrice)}</span>
+        </div>
+      </th>
+    `
+      ).join("");
+
+    const body = document.getElementById("compareTableBody");
+    const colSpan = TOURS.length + 1;
+    const htmlRows = [];
+
+    MATRIX_SECTIONS.forEach((sec) => {
+      if (activeMatrixCat !== "all" && sec.cat !== activeMatrixCat) return;
+      const filteredRows = sec.rows.filter((r) => !onlyDiff || r.diff);
+      if (filteredRows.length === 0) return;
+
+      htmlRows.push(
+        `<tr class="cat-divider"><td colspan="${colSpan}">${sec.title}</td></tr>`
+      );
+      filteredRows.forEach((r) => {
+        htmlRows.push(`
+          <tr class="${r.diff ? "is-diff" : ""}">
+            <td>${r.label}</td>
+            ${TOURS.map((t) => `<td>${r.render(t)}</td>`).join("")}
+          </tr>
+        `);
+      });
+    });
+
+    body.innerHTML = htmlRows.join("");
+  }
+
+  function initMatrix() {
+    document.getElementById("matrixTabs").addEventListener("click", (e) => {
+      const btn = e.target.closest(".tab-pill");
+      if (!btn) return;
+      document.querySelectorAll("#matrixTabs .tab-pill").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      activeMatrixCat = btn.dataset.cat;
+      renderMatrix();
+    });
+
+    document.getElementById("onlyDiffToggle").addEventListener("change", (e) => {
+      onlyDiff = e.target.checked;
+      renderMatrix();
+    });
+
+    renderMatrix();
+  }
+
+  /* --------------------------------------------------------------------------
+     5. 義大利互動路線地圖（自繪義式風格 SVG 地圖）
+  -------------------------------------------------------------------------- */
+  let mapPrimaryId = "bt_shijing";
+  let mapOverlayId = "";
+
+  function setMapPrimary(id) {
+    mapPrimaryId = id;
+    if (mapOverlayId === id) {
+      mapOverlayId = "";
+      document.getElementById("mapCompareSelect").value = "";
+    }
+    document.querySelectorAll(".map-tour-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.id === id);
+    });
+    renderRouteMap();
+  }
+
+  function buildPathSegment(p1, p2, mode, color, isOverlay) {
+    const dx = p2.x - p1.x;
+    const dy = p2.y - p1.y;
+    const mx = (p1.x + p2.x) / 2;
+    const my = (p1.y + p2.y) / 2;
+    const curveFactor = mode === "domestic" ? 0.34 : isOverlay ? -0.14 : 0.1;
+    const cx = mx - dy * curveFactor;
+    const cy = my + dx * curveFactor;
+
+    let dash = "";
+    let width = isOverlay ? 2.4 : 3.2;
+    if (mode === "domestic") {
+      dash = 'stroke-dasharray="5 6"';
+      width = isOverlay ? 2.4 : 3;
+    } else if (mode === "train") {
+      dash = 'stroke-dasharray="9 4"';
+    }
+    const opacity = isOverlay ? 0.65 : 0.92;
+    return `<path d="M ${p1.x} ${p1.y} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${p2.x} ${p2.y}"
+      fill="none" stroke="${color}" stroke-width="${width}" ${dash} stroke-linecap="round" opacity="${opacity}"/>`;
+  }
+
+  function renderRouteMap() {
+    const primary = getTour(mapPrimaryId);
+    const overlay = mapOverlayId ? getTour(mapOverlayId) : null;
+    const coords = DATA.mapCoords;
+
+    const renderTourPaths = (tour, isOverlay) => {
+      const segs = [];
+      for (let i = 0; i < tour.route.length - 1; i++) {
+        const a = tour.route[i];
+        const b = tour.route[i + 1];
+        const p1 = coords[a.city];
+        const p2 = coords[b.city];
+        if (!p1 || !p2 || a.city === b.city) continue;
+        segs.push(buildPathSegment(p1, p2, b.legMode || "bus", tour.color, isOverlay));
+      }
+      return segs.join("");
+    };
+
+    const cityNights = {};
+    const cityStars = {};
+    primary.route.forEach((step) => {
+      cityNights[step.city] = (cityNights[step.city] || 0) + (step.nights || 0);
+      if (step.stars === 5) cityStars[step.city] = 5;
+    });
+
+    const overlayCities = new Set(overlay ? overlay.route.map((s) => s.city) : []);
+    const primaryCities = new Set(primary.route.map((s) => s.city));
+
+    // 精算標籤擺位，確保零重疊、零裁切
+    const labelPlacement = {
+      milan:       { dx: -12, dy: 4,   anchor: "end" },
+      venice:      { dx: 13,  dy: 4,   anchor: "start" },
+      cinqueterre: { dx: -12, dy: 4,   anchor: "end" },
+      pisa:        { dx: -12, dy: 4,   anchor: "end" },
+      florence:    { dx: 13,  dy: 3,   anchor: "start" },
+      siena:       { dx: -13, dy: 4,   anchor: "end" },
+      tuscany:     { dx: 14,  dy: 5,   anchor: "start" },
+      orvieto:     { dx: -13, dy: 4,   anchor: "end" },
+      civita:      { dx: 13,  dy: 5,   anchor: "start" },
+      rome:        { dx: -14, dy: 4,   anchor: "end" },
+      naples:      { dx: -14, dy: -4,  anchor: "end" },
+      capri:       { dx: -12, dy: 8,   anchor: "end" },
+      amalfi:      { dx: -2,  dy: 22,  anchor: "middle" },
+      matera:      { dx: 12,  dy: 16,  anchor: "start" },
+      alberobello: { dx: 8,   dy: -14, anchor: "middle" }
+    };
+
+    const nodesSvg = Object.entries(coords)
+      .map(([key, c]) => {
+        const inPrimary = primaryCities.has(key);
+        const inOverlay = overlayCities.has(key);
+        const lp = labelPlacement[key] || { dx: 12, dy: 4, anchor: "start" };
+        if (!inPrimary && !inOverlay) {
+          return `
+            <g class="map-node-dim" data-city="${key}">
+              <circle cx="${c.x}" cy="${c.y}" r="3.5" fill="#C9BEB1" opacity="0.55"/>
+              <text x="${c.x + lp.dx}" y="${c.y + lp.dy}" text-anchor="${lp.anchor}" font-size="10.5" fill="#A6998C" font-weight="400">${c.name}</text>
+            </g>
+          `;
+        }
+        const nights = cityNights[key] || 0;
+        const is5 = cityStars[key] === 5;
+        const r = inPrimary ? (nights >= 2 ? 9.5 : nights === 1 ? 7 : 5.5) : 5.5;
+        const fill = inPrimary ? primary.color : overlay.color;
+
+        return `
+          <g class="map-node-active" style="cursor:pointer" data-city="${key}">
+            ${is5 && inPrimary ? `<circle cx="${c.x}" cy="${c.y}" r="${r + 4.5}" fill="none" stroke="#D4A13B" stroke-width="2.4"/>` : ""}
+            <circle cx="${c.x}" cy="${c.y}" r="${r}" fill="${fill}" stroke="#FFFFFF" stroke-width="2"/>
+            ${nights >= 2 && inPrimary ? `<text x="${c.x}" y="${c.y + 3.5}" text-anchor="middle" font-size="9.5" fill="#fff" font-weight="700">${nights}</text>` : ""}
+            <text x="${c.x + lp.dx}" y="${c.y + lp.dy}" text-anchor="${lp.anchor}" font-size="11.8" fill="#231C17" font-weight="700" paint-order="stroke" stroke="#FAF6F0" stroke-width="3.2">${c.name}</text>
+          </g>
+        `;
+      })
+      .join("");
+
+    const svgHtml = `
+      <svg viewBox="0 0 600 620" role="img" aria-label="義大利蜜月路線互動地圖">
+        <defs>
+          <linearGradient id="landGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#F8F0E3"/>
+            <stop offset="100%" stop-color="#EFE2CE"/>
+          </linearGradient>
+        </defs>
+
+        <!-- 海域與地理裝飾 -->
+        <text x="166" y="492" font-family="Cormorant Garamond, serif" font-style="italic" font-size="15" fill="#7D9EB0" letter-spacing="2">MARE TIRRENO</text>
+        <text x="382" y="254" font-family="Cormorant Garamond, serif" font-style="italic" font-size="15" fill="#7D9EB0" letter-spacing="2" transform="rotate(36 382 254)">MARE ADRIATICO</text>
+        <text x="206" y="54" font-family="Cormorant Garamond, serif" font-style="italic" font-size="14" fill="#8C8073" letter-spacing="3">ALPI · NORD ITALIA</text>
+
+        <!-- 義大利本島輪廓 -->
+        <path d="M 92,158 L 112,118 L 165,98 L 222,74 L 278,62 L 336,78 L 352,114 L 320,148 L 298,176 L 308,218 L 348,266 L 392,324 L 444,370 L 502,402 L 534,442 L 520,466 L 484,448 L 466,474 L 456,516 L 434,562 L 404,578 L 394,548 L 414,504 L 412,474 L 372,448 L 330,422 L 284,386 L 236,342 L 202,286 L 176,226 L 142,208 L 106,214 Z"
+          fill="url(#landGrad)" stroke="#CBB79E" stroke-width="2" stroke-linejoin="round"/>
+
+        <!-- 西西里島與薩丁尼亞島（背景輪廓） -->
+        <path d="M 294,574 L 386,562 L 374,606 L 322,598 Z" fill="#F2E7D6" stroke="#D3C2AC" stroke-width="1.5"/>
+        <path d="M 118,376 L 154,366 L 160,454 L 122,462 Z" fill="#F2E7D6" stroke="#D3C2AC" stroke-width="1.5"/>
+
+        <!-- 路線層 -->
+        ${overlay ? renderTourPaths(overlay, true) : ""}
+        ${renderTourPaths(primary, false)}
+
+        <!-- 城市節點層 -->
+        ${nodesSvg}
+      </svg>
+    `;
+
+    const mapWrap = document.getElementById("svgMapWrap");
+    mapWrap.innerHTML = svgHtml;
+
+    const tooltip = document.getElementById("mapTooltip");
+    mapWrap.querySelectorAll("[data-city]").forEach((el) => {
+      el.addEventListener("mouseenter", () => {
+        const key = el.dataset.city;
+        const c = coords[key];
+        const nights = cityNights[key] || 0;
+        const starTxt = cityStars[key] === 5 ? " · ★★★★★ 五星住宿" : "";
+        const stayTxt =
+          nights > 0
+            ? `【${primary.shortName}】入住 ${nights} 晚${starTxt}`
+            : primaryCities.has(key)
+            ? `【${primary.shortName}】路線造訪／轉乘`
+            : `【${primary.shortName}】未安排此站`;
+        tooltip.innerHTML = `<strong>${c.name}</strong>（${c.sub}）— ${stayTxt}`;
+        tooltip.hidden = false;
+      });
+      el.addEventListener("mouseleave", () => {
+        tooltip.hidden = true;
+      });
+    });
+
+    const detail = document.getElementById("mapDetailPanel");
+    detail.innerHTML = `
+      <div>
+        <span class="tc-agency" style="color:${primary.color}">${primary.agency} · 路線動線解析</span>
+        <h3 class="panel-title" style="margin-top:4px;margin-bottom:8px">${primary.name}</h3>
+        <div class="route-summary-chips">
+          <span class="route-chip">✈️ ${primary.airline}</span>
+          <span class="route-chip">🛫 國內機 ${primary.domesticFlights} 段</span>
+          <span class="route-chip">🚄 火車 ${primary.trains} 段</span>
+          <span class="route-chip">🏨 五星 ${primary.fiveStarNights} 晚</span>
+        </div>
+      </div>
+      ${
+        overlay
+          ? `<div style="background:${overlay.colorSoft};border:1px solid ${overlay.colorBorder};border-radius:10px;padding:9px 12px;font-size:12.5px;color:var(--ink-body)">
+              <strong>疊加對照中：</strong><span style="color:${overlay.color};font-weight:700">${overlay.shortName}</span>（半透明細線）— ${overlay.airline}｜五星 ${overlay.fiveStarNights} 晚
+            </div>`
+          : ""
+      }
+      <ol class="route-stepper" style="--accent:${primary.color}">
+        ${primary.route
+          .map((s, idx) => {
+            const modeTag =
+              s.legMode === "domestic"
+                ? "🛫 搭國內班機 → "
+                : s.legMode === "train"
+                ? "🚄 搭高鐵／火車 → "
+                : "";
+            const stayBadge =
+              s.nights > 0
+                ? `<span class="route-stay-pill ${s.stars === 5 ? "is-5star" : ""}">${s.stars === 5 ? "★5星 " : ""}住 ${s.nights} 晚</span>`
+                : `<span class="route-stay-pill">造訪／轉乘</span>`;
+            return `
+            <li class="route-step">
+              <div class="route-step-left">
+                <span class="route-idx">${idx + 1}</span>
+                <span>${modeTag}<strong>${s.label}</strong></span>
+              </div>
+              ${stayBadge}
+            </li>
+          `;
+          })
+          .join("")}
+      </ol>
+    `;
+  }
+
+  function initRouteMap() {
+    const sel = document.getElementById("mapPrimarySelector");
+    sel.innerHTML = TOURS.map(
+      (t) => `
+      <button class="map-tour-btn ${t.id === mapPrimaryId ? "active" : ""}" data-id="${t.id}" style="--accent:${t.color}">
+        <i class="tour-dot" style="background:${t.color}"></i>
+        ${t.shortName}
+      </button>
+    `
+    ).join("");
+
+    sel.addEventListener("click", (e) => {
+      const btn = e.target.closest(".map-tour-btn");
+      if (!btn) return;
+      setMapPrimary(btn.dataset.id);
+    });
+
+    const overlaySel = document.getElementById("mapCompareSelect");
+    TOURS.forEach((t) => {
+      const opt = document.createElement("option");
+      opt.value = t.id;
+      opt.textContent = t.shortName;
+      overlaySel.appendChild(opt);
+    });
+    overlaySel.addEventListener("change", (e) => {
+      mapOverlayId = e.target.value === mapPrimaryId ? "" : e.target.value;
+      if (e.target.value === mapPrimaryId) e.target.value = "";
+      renderRouteMap();
+    });
+
+    renderRouteMap();
+  }
+
+  /* --------------------------------------------------------------------------
+     6. 逐日行程並排對照器
+  -------------------------------------------------------------------------- */
+  let selectedDailyIds = TOURS.map((t) => t.id);
+  let activeDailyRegion = "all";
+
+  function dayMatchesRegion(d, region) {
+    if (!d) return false;
+    if (region === "all") return true;
+    if (region === "michelin") {
+      const txt = `${d.meals.l} ${d.meals.d} ${(d.tags || []).join(" ")}`;
+      return txt.includes("米其林") || txt.includes("洞穴餐廳") || txt.includes("酒莊") || txt.includes("紅蝦");
+    }
+    if (region === "south") {
+      return d.region === "south";
+    }
+    if (region === "rome") {
+      return d.region === "rome" || d.route.includes("羅馬");
+    }
+    if (region === "florence") {
+      return (
+        d.region === "florence" ||
+        d.region === "tuscany" ||
+        d.route.includes("西恩納") ||
+        d.route.includes("五漁村")
+      );
+    }
+    if (region === "venice") {
+      return d.region === "venice" || d.route.includes("威尼斯");
+    }
+    if (region === "milan") {
+      return d.region === "milan" || d.route.includes("米蘭");
+    }
+    return true;
+  }
+
+  function styleMealText(str) {
+    if (!str) return "—";
+    if (str.includes("米其林") || str.includes("洞穴餐廳") || str.includes("酒莊") || str.includes("紅蝦")) {
+      return `<span class="meal-star">★ ${str}</span>`;
+    }
+    if (str.includes("自理")) {
+      return `<span class="meal-self">${str}</span>`;
+    }
+    return str;
+  }
+
+  function renderDailyCompare() {
+    const activeTours = TOURS.filter((t) => selectedDailyIds.includes(t.id));
+    const maxDay = Math.max(...activeTours.map((t) => t.days), 14);
+    const wrap = document.getElementById("dailyGridWrap");
+
+    if (activeTours.length === 0) {
+      wrap.innerHTML = `<div class="panel" style="text-align:center">請至少勾選 1 個行程以檢視逐日對照。</div>`;
+      return;
+    }
+
+    const rowsHtml = [];
+    for (let dayNum = 1; dayNum <= maxDay; dayNum++) {
+      const dayItems = activeTours.map((t) => ({
+        tour: t,
+        d: t.daily.find((x) => x.day === dayNum) || null
+      }));
+
+      if (activeDailyRegion !== "all") {
+        const anyMatch = dayItems.some((it) => dayMatchesRegion(it.d, activeDailyRegion));
+        if (!anyMatch) continue;
+      }
+
+      const cells = dayItems
+        .map(({ tour, d }) => {
+          if (!d) {
+            return `<div class="day-cell is-empty">（${tour.shortName} 為 ${tour.days} 天行程，已於前一日返抵台灣）</div>`;
+          }
+          const matched =
+            activeDailyRegion !== "all" && dayMatchesRegion(d, activeDailyRegion);
+          const tagsHtml = (d.tags || [])
+            .map((tg) => {
+              let cls = "dc-tag";
+              if (tg.includes("米其林") || tg.includes("五星") || tg.includes("紅蝦")) cls += " tag-gold";
+              else if (tg.includes("洞穴") || tg.includes("卡布里")) cls += " tag-wine";
+              else if (tg.includes("獨家") || tg.includes("酒莊") || tg.includes("西恩納")) cls += " tag-green";
+              return `<span class="${cls}">${tg}</span>`;
+            })
+            .join("");
+
+          return `
+            <div class="day-cell ${matched ? "is-highlight" : ""}" style="--accent:${tour.color}">
+              <div class="dc-tour-tag">
+                <span>● ${tour.shortName}</span>
+                ${matched ? '<span style="color:#B68A40">✦ 符合</span>' : ""}
+              </div>
+              <div class="dc-route">${d.route}</div>
+              <div class="dc-tags">${tagsHtml}</div>
+              <ul class="dc-highlights">
+                ${d.highlights.map((h) => `<li>${h}</li>`).join("")}
+              </ul>
+              <div class="dc-meals">
+                <div class="dc-meal-line"><span class="dc-meal-k">午：</span><span>${styleMealText(d.meals.l)}</span></div>
+                <div class="dc-meal-line"><span class="dc-meal-k">晚：</span><span>${styleMealText(d.meals.d)}</span></div>
+              </div>
+              <div class="dc-hotel"><strong>宿：</strong>${d.hotel}</div>
+            </div>
+          `;
+        })
+        .join("");
+
+      rowsHtml.push(`
+        <div class="day-row">
+          <div class="day-row-head">
+            <span class="day-badge">DAY ${String(dayNum).padStart(2, "0")}</span>
+            <span class="muted-note">第 ${dayNum} 天並排比較（共 ${activeTours.length} 團）</span>
+          </div>
+          <div class="day-cols" style="--cols:${activeTours.length}">
+            ${cells}
+          </div>
+        </div>
+      `);
+    }
+
+    wrap.innerHTML =
+      rowsHtml.length > 0
+        ? rowsHtml.join("")
+        : `<div class="panel" style="text-align:center">目前勾選的行程在此主題分類下無對應天數。</div>`;
+  }
+
+  function initDailyCompare() {
+    const checks = document.getElementById("dailyTourChecks");
+    checks.innerHTML = TOURS.map(
+      (t) => `
+      <label class="tour-check-pill" style="--accent:${t.color}">
+        <input type="checkbox" value="${t.id}" checked />
+        <span>${t.shortName}</span>
+      </label>
+    `
+    ).join("");
+
+    const syncCheckboxes = () => {
+      checks.querySelectorAll("input").forEach((inp) => {
+        inp.checked = selectedDailyIds.includes(inp.value);
+      });
+    };
+
+    checks.addEventListener("change", () => {
+      selectedDailyIds = Array.from(checks.querySelectorAll("input:checked")).map((i) => i.value);
+      document.querySelectorAll(".quick-pair-btns .mini-btn").forEach((b) => b.classList.remove("active"));
+      renderDailyCompare();
+    });
+
+    document.querySelectorAll(".quick-pair-btns .mini-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".quick-pair-btns .mini-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        const pair = btn.dataset.pair;
+        selectedDailyIds = pair === "all" ? TOURS.map((t) => t.id) : pair.split(",");
+        syncCheckboxes();
+        renderDailyCompare();
+      });
+    });
+
+    document.getElementById("regionFilterBar").addEventListener("click", (e) => {
+      const btn = e.target.closest(".region-pill");
+      if (!btn) return;
+      document.querySelectorAll(".region-pill").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      activeDailyRegion = btn.dataset.region;
+      renderDailyCompare();
+    });
+
+    renderDailyCompare();
+  }
+
+  /* --------------------------------------------------------------------------
+     7. 2027 年 3–6 月出發梯次與牌價一覽
+  -------------------------------------------------------------------------- */
+  let depMonthFilter = "lateApril";
+  let depTourFilter = "all";
+
+  function renderDepartures() {
+    const allDeps = [];
+    TOURS.forEach((t) => {
+      t.departures.forEach((d) => {
+        allDeps.push({ ...d, tour: t });
+      });
+    });
+
+    allDeps.sort((a, b) => a.date.localeCompare(b.date) || a.price - b.price);
+
+    const filtered = allDeps.filter((item) => {
+      if (depTourFilter !== "all" && item.tour.id !== depTourFilter) return false;
+      if (depMonthFilter === "all") return true;
+      if (depMonthFilter === "lateApril") {
+        return item.date >= "2027-04-15" && item.date <= "2027-04-30";
+      }
+      return item.month === depMonthFilter;
+    });
+
+    const tbody = document.getElementById("depTableBody");
+    if (filtered.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--ink-muted)">此篩選區間無對應出團梯次。</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = filtered
+      .map((it) => {
+        const stCls =
+          it.status === "已成團"
+            ? "st-confirmed"
+            : it.status === "即將成團"
+            ? "st-forming"
+            : it.status === "熱銷中"
+            ? "st-hot"
+            : "st-open";
+        const isTarget = it.lateApril;
+        return `
+        <tr class="${isTarget ? "is-late-april" : ""}">
+          <td>
+            <span class="dep-date-val">${it.date}</span> <small>(${it.weekday})</small>
+            ${isTarget ? '<br/><span class="status-chip status-perfect" style="font-size:10.5px">4月下旬焦點</span>' : ""}
+          </td>
+          <td>
+            <a class="dep-agency-pill" style="--accent:${it.tour.color}" href="${it.tour.url}" target="_blank" rel="noopener">
+              <i class="tour-dot" style="background:${it.tour.color}"></i>
+              ${it.tour.shortName} ↗
+            </a>
+          </td>
+          <td>${it.tour.days}天 · ${it.tour.airline.includes("華航") ? "華航直飛羅馬" : "長榮直飛米蘭"}</td>
+          <td class="dep-price">${fmtNT(it.price)}</td>
+          <td><span class="st-pill ${stCls}">${it.status}</span></td>
+          <td><small>${it.note || "標準行程配置"}</small></td>
+        </tr>
+      `;
+      })
+      .join("");
+  }
+
+  function initDepartures() {
+    document.getElementById("depMonthTabs").addEventListener("click", (e) => {
+      const btn = e.target.closest(".tab-pill");
+      if (!btn) return;
+      document.querySelectorAll("#depMonthTabs .tab-pill").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      depMonthFilter = btn.dataset.month;
+      renderDepartures();
+    });
+
+    const tf = document.getElementById("depTourFilter");
+    tf.innerHTML =
+      `<button class="mini-btn active" data-t="all">全部 5 團</button>` +
+      TOURS.map((t) => `<button class="mini-btn" data-t="${t.id}">${t.shortName}</button>`).join("");
+
+    tf.addEventListener("click", (e) => {
+      const btn = e.target.closest(".mini-btn");
+      if (!btn) return;
+      tf.querySelectorAll(".mini-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      depTourFilter = btn.dataset.t;
+      renderDepartures();
+    });
+
+    renderDepartures();
+  }
+
+  /* --------------------------------------------------------------------------
+     8. 社群平台真實評價整理
+  -------------------------------------------------------------------------- */
+  let reviewAgency = "all";
+  let reviewSentiment = "all";
+
+  function renderReviews() {
+    const grid = document.getElementById("reviewsGrid");
+    const list = DATA.reviews.filter((r) => reviewAgency === "all" || r.agencyId === reviewAgency);
+    grid.classList.toggle("single-col", list.length === 1);
+
+    grid.innerHTML = list
+      .map((r) => {
+        const prosHtml =
+          reviewSentiment !== "cons"
+            ? `
+          <div>
+            <h4 class="rc-block-title pros">👍 社群網友大推亮點</h4>
+            ${r.pros
+              .map(
+                (p) => `
+              <div class="rc-item is-pro">
+                <div class="rc-item-title">${p.title}</div>
+                <div class="rc-platforms">${p.platforms.map((pl) => `<span class="plat-tag">${pl}</span>`).join("")}</div>
+                <p class="rc-item-detail">${p.detail}</p>
+              </div>
+            `
+              )
+              .join("")}
+          </div>
+        `
+            : "";
+
+        const consHtml =
+          reviewSentiment !== "pros"
+            ? `
+          <div>
+            <h4 class="rc-block-title cons">⚠️ 網友反推與踩雷提醒</h4>
+            ${r.cons
+              .map(
+                (c) => `
+              <div class="rc-item is-con">
+                <div class="rc-item-title">${c.title}</div>
+                <div class="rc-platforms">${c.platforms.map((pl) => `<span class="plat-tag">${pl}</span>`).join("")}</div>
+                <p class="rc-item-detail">${c.detail}</p>
+              </div>
+            `
+              )
+              .join("")}
+          </div>
+        `
+            : "";
+
+        return `
+        <article class="review-card" style="--accent:${r.color}">
+          <div class="rc-head">
+            <span class="tc-agency">${r.agencyEn}</span>
+            <h3>${r.agencyName}</h3>
+            <p class="rc-pos">${r.positioning}</p>
+            <p class="rc-summary">${r.summary}</p>
+          </div>
+          ${prosHtml}
+          ${consHtml}
+        </article>
+      `;
+      })
+      .join("");
+  }
+
+  function initReviews() {
+    document.getElementById("reviewAgencyTabs").addEventListener("click", (e) => {
+      const btn = e.target.closest(".tab-pill");
+      if (!btn) return;
+      document.querySelectorAll("#reviewAgencyTabs .tab-pill").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      reviewAgency = btn.dataset.agency;
+      renderReviews();
+    });
+
+    document.getElementById("reviewSentimentTabs").addEventListener("click", (e) => {
+      const btn = e.target.closest(".mini-btn");
+      if (!btn) return;
+      document.querySelectorAll("#reviewSentimentTabs .mini-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      reviewSentiment = btn.dataset.sent;
+      renderReviews();
+    });
+
+    renderReviews();
+  }
+
+  /* --------------------------------------------------------------------------
+     9. 問業務必問 6 題互動清單（支援 localStorage 記憶）
+  -------------------------------------------------------------------------- */
+  const STORAGE_KEY = "italy_honeymoon_2027_checklist_v2";
+
+  function initChecklist() {
+    let saved = {};
+    try {
+      saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+    } catch (_) {
+      saved = {};
+    }
+
+    const container = document.getElementById("checklistItems");
+    const prog = document.getElementById("checklistProgress");
+
+    const updateProgress = () => {
+      const doneCount = DATA.advisorQuestions.filter((q) => saved[q.num]).length;
+      prog.textContent = `${doneCount} / ${DATA.advisorQuestions.length} 已確認`;
+    };
+
+    container.innerHTML = DATA.advisorQuestions
+      .map((item) => {
+        const isDone = Boolean(saved[item.num]);
+        return `
+        <label class="chk-card ${isDone ? "is-done" : ""}" data-num="${item.num}">
+          <input type="checkbox" ${isDone ? "checked" : ""} />
+          <div>
+            <div class="chk-q"><span class="chk-num">Q${item.num}</span>${item.q}</div>
+            <p class="chk-why">${item.why}</p>
+          </div>
+        </label>
+      `;
+      })
+      .join("");
+
+    container.addEventListener("change", (e) => {
+      const card = e.target.closest(".chk-card");
+      if (!card) return;
+      const num = card.dataset.num;
+      saved[num] = e.target.checked;
+      card.classList.toggle("is-done", e.target.checked);
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+      } catch (_) {}
+      updateProgress();
+    });
+
+    updateProgress();
+  }
+
+  /* --------------------------------------------------------------------------
+     初始化全部模組
+  -------------------------------------------------------------------------- */
+  renderTimingAlert();
+  renderTourCards();
+  renderMetricsBoard();
+  initSpotsGuide();
+  initMatrix();
+  initRouteMap();
+  initDailyCompare();
+  initDepartures();
+  initReviews();
+  initChecklist();
+})();
