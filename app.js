@@ -308,6 +308,161 @@
   }
 
   /* --------------------------------------------------------------------------
+     2.5 卡布里藍洞進洞條件 ＆ 三團勝率專題分析
+  -------------------------------------------------------------------------- */
+  function renderBlueGrotto() {
+    const mount = document.getElementById("blue-grotto");
+    const bg = DATA.blueGrottoAnalysis;
+    if (!mount || !bg) return;
+
+    const monthsHtml = bg.months
+      .map((item, idx) => {
+        const isTarget = item.tier === "target";
+        return `
+          <button type="button" class="bg-month-col is-${item.tier} ${isTarget ? "is-selected" : ""}" data-month-idx="${idx}" aria-label="${item.m} 約 ${item.rate}%">
+            ${isTarget ? '<span class="bg-target-pin">你們</span>' : ""}
+            <span class="bg-month-pct">${item.rate}%</span>
+            <div class="bg-month-track">
+              <div class="bg-month-bar" style="height:${item.rate}%"></div>
+            </div>
+            <span class="bg-month-lbl">${item.m}</span>
+          </button>
+        `;
+      })
+      .join("");
+
+    const slotsHtml = bg.timeSlots
+      .map(
+        (sl) => `
+        <div class="bg-slot is-${sl.tone}">
+          <div class="bg-slot-head">
+            <span class="bg-slot-time">${sl.window}</span>
+            <span class="bg-slot-badge">${sl.badge}</span>
+          </div>
+          <p class="bg-slot-desc">${sl.desc}</p>
+        </div>
+      `
+      )
+      .join("");
+
+    const factorsHtml = bg.keyFactors
+      .map((f) => `<span class="bg-factor-pill">${f}</span>`)
+      .join("");
+
+    const toursHtml = bg.tourOdds
+      .map((o) => {
+        const t = getTour(o.tourId);
+        return `
+          <article class="bg-tour-card is-${o.verdictTone}" style="--accent:${t.color}">
+            <div class="bg-tc-top">
+              <div>
+                <span class="tc-agency" style="color:${t.color}">${t.agency}</span>
+                <h4>${t.shortName}</h4>
+              </div>
+              <span class="bg-verdict-pill is-${o.verdictTone}">${o.verdict}</span>
+            </div>
+
+            <div class="bg-tc-score">
+              <span class="bg-stars" aria-label="勝率評等">${o.stars}</span>
+              <span class="bg-attempts-pill">${o.attempts}</span>
+            </div>
+
+            <div class="bg-tc-facts">
+              <div class="bg-fact-row">
+                <span class="bg-fact-k">島上住宿</span>
+                <span class="bg-fact-v">${o.stay}</span>
+              </div>
+              <div class="bg-fact-row">
+                <span class="bg-fact-k">早場優勢</span>
+                <span class="bg-fact-v">${o.morningEdge}</span>
+              </div>
+            </div>
+
+            <ul class="bg-tc-windows">
+              ${o.windows.map((w) => `<li>${w}</li>`).join("")}
+            </ul>
+
+            <p class="bg-tc-note">${o.note}</p>
+          </article>
+        `;
+      })
+      .join("");
+
+    const defaultMonth = bg.months.find((m) => m.tier === "target") || bg.months[3];
+
+    mount.innerHTML = `
+      <div class="bg-header">
+        <div class="bg-header-copy">
+          <span class="bg-kicker">SPECIAL FOCUS · GROTTA AZZURRA</span>
+          <h3 class="bg-title">卡布里藍洞進洞攻略 ＆ 三團勝率深度比較</h3>
+          <p class="bg-subtitle">藍洞洞口僅高約 1 公尺，能不能進去取決於<strong>季節風浪 × 黃金時段 × 住島補考次數</strong>。4 月下旬屬春轉夏過渡期，是否安排「住島 1 晚」直接拉開勝率差距。</p>
+        </div>
+        <div class="bg-header-thumb">
+          <img src="assets/spots/capri-bluegrotto.jpg" alt="卡布里島夢幻藍洞插畫" loading="lazy" />
+          <span>Grotta Azzurra</span>
+        </div>
+      </div>
+
+      <div class="bg-conditions-grid">
+        <div class="bg-subcard">
+          <div class="bg-subcard-head">
+            <h4>🗓️ 哪個月份最容易進？（全年開放機率趨勢）</h4>
+            <span class="bg-subcard-hint">點擊或滑過月份查看</span>
+          </div>
+          <div class="bg-months-chart" id="bgMonthsChart">${monthsHtml}</div>
+          <div class="bg-month-callout" id="bgMonthCallout">
+            <strong>${defaultMonth.m}（約 ${defaultMonth.rate}% 經驗趨勢）：</strong>${defaultMonth.note}
+          </div>
+          <p class="bg-chart-footnote">※ 比例為綜合歷年地中海海象與領隊實務經驗之相對趨勢參考，每日實際開放依卡布里當地船夫工會現場公告為準。</p>
+        </div>
+
+        <div class="bg-subcard">
+          <div class="bg-subcard-head">
+            <h4>🕒 一天中的黃金時段 ＆ 封洞真正關鍵</h4>
+          </div>
+          <div class="bg-slots-list">${slotsHtml}</div>
+          <div class="bg-factors-row">${factorsHtml}</div>
+        </div>
+      </div>
+
+      <div class="bg-tours-block">
+        <div class="bg-tours-head">
+          <h4>⚔️ 2027 年 4 月下旬：三團進藍洞勝率正面對決</h4>
+          <span class="bg-tours-summary">結論：<strong>菁選幸福 ＆ 雋品艷夏並列第一</strong>（皆住島 1 晚、擁 2 次機會＋早場優勢）</span>
+        </div>
+        <div class="bg-tours-grid">${toursHtml}</div>
+      </div>
+
+      <div class="bg-advisor-tip">
+        <span class="bg-tip-icon">💡</span>
+        <div>
+          <strong>下訂前必問業務這一句：</strong>${bg.advisorTip}
+        </div>
+      </div>
+    `;
+
+    const chart = document.getElementById("bgMonthsChart");
+    const callout = document.getElementById("bgMonthCallout");
+    const selectMonth = (idx) => {
+      const m = bg.months[idx];
+      if (!m) return;
+      chart.querySelectorAll(".bg-month-col").forEach((b) => {
+        b.classList.toggle("is-selected", Number(b.dataset.monthIdx) === idx);
+      });
+      callout.innerHTML = `<strong>${m.m}（約 ${m.rate}% 經驗趨勢）：</strong>${m.note}`;
+    };
+
+    chart.addEventListener("click", (e) => {
+      const col = e.target.closest(".bg-month-col");
+      if (col) selectMonth(Number(col.dataset.monthIdx));
+    });
+    chart.addEventListener("mouseover", (e) => {
+      const col = e.target.closest(".bg-month-col");
+      if (col) selectMonth(Number(col.dataset.monthIdx));
+    });
+  }
+
+  /* --------------------------------------------------------------------------
      3. 核心規格全方位比較矩陣
   -------------------------------------------------------------------------- */
   const MATRIX_SECTIONS = [
@@ -1581,6 +1736,7 @@
   renderTourCards();
   renderMetricsBoard();
   initSpotsGuide();
+  renderBlueGrotto();
   initMatrix();
   initRouteMap();
   initDailyCompare();
