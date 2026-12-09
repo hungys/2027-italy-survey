@@ -547,13 +547,28 @@
   }
 
   /* --------------------------------------------------------------------------
-     5. 義大利互動路線地圖（自繪義式風格 SVG 地圖）
+     5. 義大利互動路線地圖（自繪義式風格 SVG 地圖：編號節點＋方向箭頭＋動畫播放）
   -------------------------------------------------------------------------- */
   let mapPrimaryId = "primo14";
   let mapOverlayId = "";
+  let mapActiveStep = null; // null = 全路線，0..n-1 = 鎖定／播放中的站點
+  let mapHoverStep = null;
+  let mapPlayTimer = null;
+
+  function stopMapPlayback() {
+    if (mapPlayTimer) {
+      clearInterval(mapPlayTimer);
+      mapPlayTimer = null;
+    }
+    const playBtn = document.getElementById("mapPlayBtn");
+    if (playBtn) playBtn.textContent = "▶ 播放動線";
+  }
 
   function setMapPrimary(id) {
+    stopMapPlayback();
     mapPrimaryId = id;
+    mapActiveStep = null;
+    mapHoverStep = null;
     if (mapOverlayId === id) {
       mapOverlayId = "";
       document.getElementById("mapCompareSelect").value = "";
@@ -564,32 +579,236 @@
     renderRouteMap();
   }
 
-  function buildPathSegment(p1, p2, mode, color, isOverlay) {
+  function getSegmentGeometry(fromCity, toCity, p1, p2, mode, isOverlay) {
     const dx = p2.x - p1.x;
     const dy = p2.y - p1.y;
+    const dist = Math.hypot(dx, dy);
     const mx = (p1.x + p2.x) / 2;
     const my = (p1.y + p2.y) / 2;
-    const curveFactor = mode === "domestic" ? 0.34 : isOverlay ? -0.14 : 0.1;
+
+    let curveFactor = isOverlay ? -0.15 : 0.12;
+    if (mode === "domestic") {
+      // 兩條國內航線皆優雅弧向亞得里亞海開闊水域，避開中義密集標記
+      curveFactor = dy < 0 ? (isOverlay ? 0.42 : 0.34) : (isOverlay ? -0.44 : -0.34);
+    } else if (fromCity === "alberobello" && toCity === "amalfi") {
+      curveFactor = 0.28; // 繞過馬特拉上方
+    } else if (fromCity === "rome" && toCity === "naples") {
+      curveFactor = -0.15;
+    } else if (fromCity === "capri" && toCity === "rome") {
+      curveFactor = -0.18;
+    } else if (fromCity === "tuscany" && toCity === "cinqueterre") {
+      curveFactor = -0.2;
+    } else if (fromCity === "cinqueterre" && toCity === "florence") {
+      curveFactor = -0.22;
+    } else if (fromCity === "florence" && toCity === "pisa") {
+      curveFactor = 0.24;
+    } else if (fromCity === "pisa" && toCity === "tuscany") {
+      curveFactor = 0.18;
+    } else if (fromCity === "milan" && toCity === "venice") {
+      curveFactor = isOverlay ? 0.16 : -0.14;
+    } else if (fromCity === "venice" && toCity === "milan") {
+      curveFactor = isOverlay ? -0.16 : 0.14;
+    } else if (fromCity === "venice" && toCity === "florence") {
+      curveFactor = isOverlay ? -0.18 : 0.13;
+    } else if (fromCity === "florence" && toCity === "venice") {
+      curveFactor = isOverlay ? 0.18 : -0.13;
+    }
+
     const cx = mx - dy * curveFactor;
     const cy = my + dx * curveFactor;
+    // 二次貝茲曲線在 t=0.5 之中點與切線方向
+    const midX = 0.25 * p1.x + 0.5 * cx + 0.25 * p2.x;
+    const midY = 0.25 * p1.y + 0.5 * cy + 0.25 * p2.y;
+    const angle = (Math.atan2(dy, dx) * 180) / Math.PI;
+    const d = `M ${p1.x} ${p1.y} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${p2.x} ${p2.y}`;
+    return { d, midX, midY, angle, dist };
+  }
+
+  function buildPathSegment(a, b, p1, p2, segIdx, color, isOverlay) {
+    const mode = b.legMode || "bus";
+    const { d, midX, midY, angle } = getSegmentGeometry(a.city, b.city, p1, p2, mode, isOverlay);
 
     let dash = "";
-    let width = isOverlay ? 2.4 : 3.2;
+    let width = isOverlay ? 2.2 : 3.2;
     if (mode === "domestic") {
       dash = 'stroke-dasharray="5 6"';
-      width = isOverlay ? 2.4 : 3;
+      width = isOverlay ? 2.2 : 3;
     } else if (mode === "train") {
-      dash = 'stroke-dasharray="9 4"';
+      dash = 'stroke-dasharray="8 4"';
     }
-    const opacity = isOverlay ? 0.65 : 0.92;
-    return `<path d="M ${p1.x} ${p1.y} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${p2.x} ${p2.y}"
-      fill="none" stroke="${color}" stroke-width="${width}" ${dash} stroke-linecap="round" opacity="${opacity}"/>`;
+
+    if (isOverlay) {
+      return `
+        <g class="map-seg-overlay" opacity="0.48">
+          <path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" ${dash} stroke-linecap="round"/>
+          <path d="M -4.2,-3.3 L 3.4,0 L -4.2,3.3 L -2.0,0 Z"
+            transform="translate(${midX.toFixed(1)} ${midY.toFixed(1)}) rotate(${angle.toFixed(1)})"
+            fill="${color}" stroke="#FAF6F0" stroke-width="1.2" stroke-linejoin="round" paint-order="stroke"/>
+        </g>
+      `;
+    }
+
+    let markerSvg = "";
+    if (mode === "domestic") {
+      const flightText = b.city === "milan"
+        ? `🛫 ${segIdx + 1}→${segIdx + 2} 飛米蘭`
+        : `🛫 ${segIdx + 1}→${segIdx + 2} 飛南義`;
+      const pillX = b.city === "milan" ? midX + 24 : midX + 46;
+      const pillY = midY - 22;
+      markerSvg = `
+        <g transform="translate(${midX.toFixed(1)} ${midY.toFixed(1)}) rotate(${angle.toFixed(1)})">
+          <circle r="11.5" fill="#FFFFFF" stroke="${color}" stroke-width="1.8"/>
+          <path d="M 7,0 L 1.2,-1.5 L -1.8,-6.2 L -3.7,-6.2 L -2,-1.4 L -5.2,-1 L -6.5,-2.8 L -7.6,-2.8 L -6.7,0 L -7.6,2.8 L -6.5,2.8 L -5.2,1 L -2,1.4 L -3.7,6.2 L -1.8,6.2 L 1.2,1.5 Z" fill="${color}"/>
+        </g>
+        <g class="map-flight-badge">
+          <rect x="${(pillX - 48).toFixed(1)}" y="${(pillY - 10).toFixed(1)}" width="96" height="20" rx="10"
+            fill="#FFFFFF" stroke="${color}" stroke-width="1.4" opacity="0.96"/>
+          <text x="${pillX.toFixed(1)}" y="${(pillY + 3.8).toFixed(1)}" text-anchor="middle"
+            font-size="10.2" font-weight="700" fill="${color}">${flightText}</text>
+        </g>
+      `;
+    } else {
+      markerSvg = `
+        <path d="M -5.8,-4.5 L 4.8,0 L -5.8,4.5 L -2.8,0 Z"
+          transform="translate(${midX.toFixed(1)} ${midY.toFixed(1)}) rotate(${angle.toFixed(1)})"
+          fill="${color}" stroke="#FAF6F0" stroke-width="1.8" stroke-linejoin="round" paint-order="stroke"/>
+      `;
+    }
+
+    return `
+      <g class="map-seg" data-seg-idx="${segIdx}">
+        <path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" ${dash} stroke-linecap="round" opacity="0.92"/>
+        <path class="map-seg-flow" d="${d}" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-dasharray="6 18" stroke-linecap="round"/>
+        ${markerSvg}
+      </g>
+    `;
+  }
+
+  function applyMapHighlight() {
+    const primary = getTour(mapPrimaryId);
+    const route = primary.route;
+    const isHoverMode = mapHoverStep !== null;
+    const focusIdx = isHoverMode ? mapHoverStep : mapActiveStep;
+
+    const mapWrap = document.getElementById("svgMapWrap");
+    const stepper = document.querySelector("#mapDetailPanel .route-stepper");
+    const statusEl = document.getElementById("mapStepStatus");
+    const resetBtn = document.getElementById("mapResetBtn");
+
+    if (resetBtn) {
+      resetBtn.hidden = mapActiveStep === null && !mapPlayTimer;
+    }
+
+    if (focusIdx === null) {
+      mapWrap.querySelectorAll(".map-seg").forEach((el) => {
+        el.classList.remove("is-past", "is-current-leg", "is-future");
+      });
+      mapWrap.querySelectorAll(".map-node-active").forEach((el) => {
+        el.classList.remove("is-active", "is-future");
+      });
+      if (stepper) {
+        stepper.querySelectorAll(".route-step").forEach((li) => {
+          li.classList.remove("is-active", "is-past", "is-future");
+        });
+      }
+      if (statusEl) {
+        statusEl.textContent = `共 ${route.length} 站｜按「播放動線」或點擊任一站點追蹤順序`;
+      }
+      return;
+    }
+
+    // 更新路段樣式
+    mapWrap.querySelectorAll(".map-seg").forEach((el) => {
+      const segIdx = Number(el.dataset.segIdx);
+      el.classList.remove("is-past", "is-current-leg", "is-future");
+      if (isHoverMode) {
+        if (segIdx === focusIdx - 1 || segIdx === focusIdx) {
+          el.classList.add("is-current-leg");
+        } else {
+          el.classList.add("is-future");
+        }
+      } else {
+        if (segIdx === focusIdx - 1) {
+          el.classList.add("is-current-leg");
+        } else if (segIdx < focusIdx - 1) {
+          el.classList.add("is-past");
+        } else {
+          el.classList.add("is-future");
+        }
+      }
+    });
+
+    // 更新節點樣式
+    mapWrap.querySelectorAll(".map-node-active").forEach((el) => {
+      const steps = (el.dataset.steps || "").split(",").filter(Boolean).map(Number);
+      el.classList.remove("is-active", "is-future");
+      if (steps.includes(focusIdx)) {
+        el.classList.add("is-active");
+      } else if (isHoverMode) {
+        const connected = steps.includes(focusIdx - 1) || steps.includes(focusIdx + 1);
+        if (!connected) el.classList.add("is-future");
+      } else {
+        const visited = steps.some((s) => s <= focusIdx);
+        if (!visited) el.classList.add("is-future");
+      }
+    });
+
+    // 更新右側清單並平滑捲動（僅捲動清單容器本身，不影響整頁位置）
+    if (stepper) {
+      let activeLi = null;
+      stepper.querySelectorAll(".route-step").forEach((li) => {
+        const idx = Number(li.dataset.stepIdx);
+        li.classList.remove("is-active", "is-past", "is-future");
+        if (idx === focusIdx) {
+          li.classList.add("is-active");
+          activeLi = li;
+        } else if (!isHoverMode) {
+          li.classList.add(idx < focusIdx ? "is-past" : "is-future");
+        }
+      });
+      if (activeLi && !isHoverMode) {
+        const liTop = activeLi.offsetTop;
+        const liBottom = liTop + activeLi.offsetHeight;
+        if (liTop < stepper.scrollTop || liBottom > stepper.scrollTop + stepper.clientHeight) {
+          stepper.scrollTo({
+            top: Math.max(0, liTop - stepper.clientHeight / 2 + activeLi.offsetHeight / 2),
+            behavior: "smooth"
+          });
+        }
+      }
+    }
+
+    if (statusEl) {
+      const step = route[focusIdx];
+      const modeTxt =
+        step.legMode === "domestic"
+          ? "（🛫 國內班機抵達）"
+          : step.legMode === "train"
+          ? "（🚄 高鐵／火車抵達）"
+          : focusIdx === 0
+          ? "（✈ 國際航班起點）"
+          : focusIdx === route.length - 1
+          ? "（✈ 返程終點）"
+          : "";
+      const stayTxt = step.nights > 0 ? `・${step.stars === 5 ? "★5星 " : ""}住 ${step.nights} 晚` : "";
+      statusEl.textContent = `第 ${focusIdx + 1}/${route.length} 站：${step.label}${modeTxt}${stayTxt}`;
+    }
   }
 
   function renderRouteMap() {
     const primary = getTour(mapPrimaryId);
     const overlay = mapOverlayId ? getTour(mapOverlayId) : null;
     const coords = DATA.mapCoords;
+
+    // 同步地圖面板主題色與宏觀動線條
+    const canvasPanel = document.querySelector(".map-canvas-panel");
+    if (canvasPanel) canvasPanel.style.setProperty("--accent", primary.color);
+    const lgNum = document.querySelector(".map-legend .lg-num");
+    if (lgNum) lgNum.style.background = primary.color;
+    const flowBanner = document.getElementById("mapFlowBanner");
+    if (flowBanner) {
+      flowBanner.innerHTML = `<span class="map-flow-label">路線順向</span>${primary.routeFlowSummary}`;
+    }
 
     const renderTourPaths = (tour, isOverlay) => {
       const segs = [];
@@ -599,62 +818,97 @@
         const p1 = coords[a.city];
         const p2 = coords[b.city];
         if (!p1 || !p2 || a.city === b.city) continue;
-        segs.push(buildPathSegment(p1, p2, b.legMode || "bus", tour.color, isOverlay));
+        segs.push(buildPathSegment(a, b, p1, p2, i, tour.color, isOverlay));
       }
       return segs.join("");
     };
 
     const cityNights = {};
     const cityStars = {};
-    primary.route.forEach((step) => {
+    const cityStepIndices = {};
+    primary.route.forEach((step, idx) => {
       cityNights[step.city] = (cityNights[step.city] || 0) + (step.nights || 0);
       if (step.stars === 5) cityStars[step.city] = 5;
+      if (!cityStepIndices[step.city]) cityStepIndices[step.city] = [];
+      cityStepIndices[step.city].push(idx);
     });
 
     const overlayCities = new Set(overlay ? overlay.route.map((s) => s.city) : []);
     const primaryCities = new Set(primary.route.map((s) => s.city));
 
-    // 精算標籤擺位，確保零重疊、零裁切
+    // 精算標籤擺位，確保編號節點＋進出標示零重疊、零裁切
     const labelPlacement = {
-      milan:       { dx: -12, dy: 4,   anchor: "end" },
-      venice:      { dx: 13,  dy: 4,   anchor: "start" },
-      cinqueterre: { dx: -12, dy: 4,   anchor: "end" },
-      pisa:        { dx: -12, dy: 4,   anchor: "end" },
-      florence:    { dx: 13,  dy: 3,   anchor: "start" },
-      tuscany:     { dx: 14,  dy: 5,   anchor: "start" },
-      civita:      { dx: 13,  dy: 5,   anchor: "start" },
-      rome:        { dx: -14, dy: 4,   anchor: "end" },
-      naples:      { dx: -14, dy: -4,  anchor: "end" },
-      capri:       { dx: -12, dy: 8,   anchor: "end" },
-      amalfi:      { dx: -2,  dy: 22,  anchor: "middle" },
-      matera:      { dx: 12,  dy: 16,  anchor: "start" },
-      alberobello: { dx: 8,   dy: -14, anchor: "middle" }
+      milan:       { dx: -16, dy: 4,   anchor: "end" },
+      venice:      { dx: 17,  dy: 4,   anchor: "start" },
+      cinqueterre: { dx: -15, dy: 4,   anchor: "end" },
+      pisa:        { dx: -15, dy: 4,   anchor: "end" },
+      florence:    { dx: 17,  dy: 3,   anchor: "start" },
+      tuscany:     { dx: 17,  dy: 4,   anchor: "start" },
+      civita:      { dx: 16,  dy: 4,   anchor: "start" },
+      rome:        { dx: -18, dy: 4,   anchor: "end" },
+      naples:      { dx: -16, dy: 8,   anchor: "end" },
+      capri:       { dx: -15, dy: 5,   anchor: "end" },
+      amalfi:      { dx: -2,  dy: 24,  anchor: "middle" },
+      matera:      { dx: 12,  dy: 24,  anchor: "start" },
+      alberobello: { dx: -6,  dy: -16, anchor: "middle" }
     };
 
     const nodesSvg = Object.entries(coords)
       .map(([key, c]) => {
         const inPrimary = primaryCities.has(key);
         const inOverlay = overlayCities.has(key);
-        const lp = labelPlacement[key] || { dx: 12, dy: 4, anchor: "start" };
+        const lp = labelPlacement[key] || { dx: 14, dy: 4, anchor: "start" };
+
         if (!inPrimary && !inOverlay) {
           return `
             <g class="map-node-dim" data-city="${key}">
               <circle cx="${c.x}" cy="${c.y}" r="3.5" fill="#C9BEB1" opacity="0.55"/>
-              <text x="${c.x + lp.dx}" y="${c.y + lp.dy}" text-anchor="${lp.anchor}" font-size="10.5" fill="#A6998C" font-weight="400">${c.name}</text>
+              <text x="${c.x + lp.dx}" y="${c.y + lp.dy}" text-anchor="${lp.anchor}" font-size="10.2" fill="#A6998C" font-weight="400">${c.name}</text>
             </g>
           `;
         }
+
+        if (!inPrimary && inOverlay) {
+          return `
+            <g class="map-node-overlay" data-city="${key}">
+              <circle cx="${c.x}" cy="${c.y}" r="5.5" fill="${overlay.color}" stroke="#FFFFFF" stroke-width="1.6" opacity="0.82"/>
+              <text x="${c.x + lp.dx}" y="${c.y + lp.dy}" text-anchor="${lp.anchor}" font-size="11" fill="${overlay.color}" font-weight="600" paint-order="stroke" stroke="#FAF6F0" stroke-width="3">${c.name}</text>
+            </g>
+          `;
+        }
+
+        const steps = cityStepIndices[key] || [];
+        const isHub = steps.length >= 2;
         const nights = cityNights[key] || 0;
         const is5 = cityStars[key] === 5;
-        const r = inPrimary ? (nights >= 2 ? 9.5 : nights === 1 ? 7 : 5.5) : 5.5;
-        const fill = inPrimary ? primary.color : overlay.color;
+        const fill = primary.color;
+        const hubExtra = isHub ? (lp.anchor === "end" ? -10 : lp.anchor === "start" ? 10 : 0) : 0;
+        const lx = c.x + lp.dx + hubExtra;
+        const ly = c.y + lp.dy;
 
+        if (isHub) {
+          const hubTxt = `${steps[0] + 1}·${steps[steps.length - 1] + 1}`;
+          return `
+            <g class="map-node-active is-hub" data-city="${key}" data-steps="${steps.join(",")}">
+              <rect class="map-node-pulse" x="${c.x - 23}" y="${c.y - 14}" width="46" height="28" rx="14" fill="none" stroke="${fill}" stroke-width="2.6"/>
+              ${is5 ? `<rect x="${c.x - 24}" y="${c.y - 15}" width="48" height="30" rx="15" fill="none" stroke="#D4A13B" stroke-width="2.4"/>` : ""}
+              <rect x="${c.x - 20}" y="${c.y - 11}" width="40" height="22" rx="11" fill="${fill}" stroke="#FFFFFF" stroke-width="2"/>
+              <text x="${c.x}" y="${c.y + 3.6}" text-anchor="middle" font-size="10.2" fill="#FFFFFF" font-weight="800">${hubTxt}</text>
+              <text x="${lx}" y="${ly}" text-anchor="${lp.anchor}" font-size="12" fill="#231C17" font-weight="800" paint-order="stroke" stroke="#FAF6F0" stroke-width="3.4">${c.name}</text>
+              <text x="${lx}" y="${ly + 16}" text-anchor="${lp.anchor}" font-size="10" fill="${fill}" font-weight="700" paint-order="stroke" stroke="#FAF6F0" stroke-width="2.8">✈ 進出點</text>
+            </g>
+          `;
+        }
+
+        const r = nights >= 2 ? 11 : nights === 1 ? 9.8 : 8.8;
+        const numTxt = `${steps[0] + 1}`;
         return `
-          <g class="map-node-active" style="cursor:pointer" data-city="${key}">
-            ${is5 && inPrimary ? `<circle cx="${c.x}" cy="${c.y}" r="${r + 4.5}" fill="none" stroke="#D4A13B" stroke-width="2.4"/>` : ""}
+          <g class="map-node-active" data-city="${key}" data-steps="${steps.join(",")}">
+            <circle class="map-node-pulse" cx="${c.x}" cy="${c.y}" r="${r + 2}" fill="none" stroke="${fill}" stroke-width="2.5"/>
+            ${is5 ? `<circle cx="${c.x}" cy="${c.y}" r="${r + 4.2}" fill="none" stroke="#D4A13B" stroke-width="2.4"/>` : nights >= 2 ? `<circle cx="${c.x}" cy="${c.y}" r="${r + 3.2}" fill="none" stroke="${fill}" stroke-opacity="0.34" stroke-width="2"/>` : ""}
             <circle cx="${c.x}" cy="${c.y}" r="${r}" fill="${fill}" stroke="#FFFFFF" stroke-width="2"/>
-            ${nights >= 2 && inPrimary ? `<text x="${c.x}" y="${c.y + 3.5}" text-anchor="middle" font-size="9.5" fill="#fff" font-weight="700">${nights}</text>` : ""}
-            <text x="${c.x + lp.dx}" y="${c.y + lp.dy}" text-anchor="${lp.anchor}" font-size="11.8" fill="#231C17" font-weight="700" paint-order="stroke" stroke="#FAF6F0" stroke-width="3.2">${c.name}</text>
+            <text x="${c.x}" y="${c.y + 3.6}" text-anchor="middle" font-size="10" fill="#FFFFFF" font-weight="800">${numTxt}</text>
+            <text x="${lx}" y="${ly}" text-anchor="${lp.anchor}" font-size="11.6" fill="#231C17" font-weight="700" paint-order="stroke" stroke="#FAF6F0" stroke-width="3.2">${c.name}</text>
           </g>
         `;
       })
@@ -670,8 +924,8 @@
         </defs>
 
         <!-- 海域與地理裝飾 -->
-        <text x="166" y="492" font-family="Cormorant Garamond, serif" font-style="italic" font-size="15" fill="#7D9EB0" letter-spacing="2">MARE TIRRENO</text>
-        <text x="382" y="254" font-family="Cormorant Garamond, serif" font-style="italic" font-size="15" fill="#7D9EB0" letter-spacing="2" transform="rotate(36 382 254)">MARE ADRIATICO</text>
+        <text x="128" y="504" font-family="Cormorant Garamond, serif" font-style="italic" font-size="15" fill="#7D9EB0" letter-spacing="2">MARE TIRRENO</text>
+        <text x="454" y="246" font-family="Cormorant Garamond, serif" font-style="italic" font-size="13.5" fill="#7D9EB0" letter-spacing="2" transform="rotate(38 454 246)">MARE ADRIATICO</text>
         <text x="206" y="54" font-family="Cormorant Garamond, serif" font-style="italic" font-size="14" fill="#8C8073" letter-spacing="3">ALPI · NORD ITALIA</text>
 
         <!-- 義大利本島輪廓 -->
@@ -699,19 +953,53 @@
       el.addEventListener("mouseenter", () => {
         const key = el.dataset.city;
         const c = coords[key];
+        const steps = cityStepIndices[key] || [];
         const nights = cityNights[key] || 0;
         const starTxt = cityStars[key] === 5 ? " · ★★★★★ 五星住宿" : "";
+        const orderTxt =
+          steps.length >= 2
+            ? `第 ${steps[0] + 1} 站（起點）＆ 第 ${steps[steps.length - 1] + 1} 站（終點）`
+            : steps.length === 1
+            ? `第 ${steps[0] + 1} 站`
+            : "";
         const stayTxt =
           nights > 0
-            ? `【${primary.shortName}】入住 ${nights} 晚${starTxt}`
-            : primaryCities.has(key)
-            ? `【${primary.shortName}】路線造訪／轉乘`
+            ? `${orderTxt}｜入住 ${nights} 晚${starTxt}`
+            : steps.length > 0
+            ? `${orderTxt}｜路線造訪／轉乘`
             : `【${primary.shortName}】未安排此站`;
         tooltip.innerHTML = `<strong>${c.name}</strong>（${c.sub}）— ${stayTxt}`;
         tooltip.hidden = false;
+
+        if (steps.length > 0 && !mapPlayTimer) {
+          mapHoverStep = steps[0];
+          applyMapHighlight();
+        }
       });
+
       el.addEventListener("mouseleave", () => {
         tooltip.hidden = true;
+        if (mapHoverStep !== null) {
+          mapHoverStep = null;
+          applyMapHighlight();
+        }
+      });
+
+      el.addEventListener("click", () => {
+        const key = el.dataset.city;
+        const steps = cityStepIndices[key] || [];
+        if (steps.length === 0) return;
+        stopMapPlayback();
+        mapHoverStep = null;
+        if (steps.length >= 2) {
+          // 進出樞紐：依序切換 起點 → 終點 → 恢復全覽
+          if (mapActiveStep === steps[0]) mapActiveStep = steps[steps.length - 1];
+          else if (mapActiveStep === steps[steps.length - 1]) mapActiveStep = null;
+          else mapActiveStep = steps[0];
+        } else {
+          mapActiveStep = mapActiveStep === steps[0] ? null : steps[0];
+        }
+        applyMapHighlight();
       });
     });
 
@@ -730,7 +1018,7 @@
       ${
         overlay
           ? `<div style="background:${overlay.colorSoft};border:1px solid ${overlay.colorBorder};border-radius:10px;padding:9px 12px;font-size:12.5px;color:var(--ink-body)">
-              <strong>疊加對照中：</strong><span style="color:${overlay.color};font-weight:700">${overlay.shortName}</span>（半透明細線）— ${overlay.airline}｜五星 ${overlay.fiveStarNights} 晚
+              <strong>疊加對照中：</strong><span style="color:${overlay.color};font-weight:700">${overlay.shortName}</span>（半透明細線＋小箭頭）— ${overlay.airline}｜五星 ${overlay.fiveStarNights} 晚
             </div>`
           : ""
       }
@@ -743,15 +1031,21 @@
                 : s.legMode === "train"
                 ? "🚄 搭高鐵／火車 → "
                 : "";
+            const hubTag =
+              idx === 0
+                ? '<span class="route-hub-tag">起點</span>'
+                : idx === primary.route.length - 1
+                ? '<span class="route-hub-tag">終點</span>'
+                : "";
             const stayBadge =
               s.nights > 0
                 ? `<span class="route-stay-pill ${s.stars === 5 ? "is-5star" : ""}">${s.stars === 5 ? "★5星 " : ""}住 ${s.nights} 晚</span>`
                 : `<span class="route-stay-pill">造訪／轉乘</span>`;
             return `
-            <li class="route-step">
+            <li class="route-step" data-step-idx="${idx}" data-city="${s.city}">
               <div class="route-step-left">
                 <span class="route-idx">${idx + 1}</span>
-                <span>${modeTag}<strong>${s.label}</strong></span>
+                <span>${modeTag}<strong>${s.label}</strong>${hubTag}</span>
               </div>
               ${stayBadge}
             </li>
@@ -760,6 +1054,30 @@
           .join("")}
       </ol>
     `;
+
+    // 右側清單與左側 SVG 地圖雙向聯動
+    detail.querySelectorAll(".route-step").forEach((li) => {
+      li.addEventListener("mouseenter", () => {
+        if (mapPlayTimer) return;
+        mapHoverStep = Number(li.dataset.stepIdx);
+        applyMapHighlight();
+      });
+      li.addEventListener("mouseleave", () => {
+        if (mapHoverStep !== null) {
+          mapHoverStep = null;
+          applyMapHighlight();
+        }
+      });
+      li.addEventListener("click", () => {
+        const idx = Number(li.dataset.stepIdx);
+        stopMapPlayback();
+        mapHoverStep = null;
+        mapActiveStep = mapActiveStep === idx ? null : idx;
+        applyMapHighlight();
+      });
+    });
+
+    applyMapHighlight();
   }
 
   function initRouteMap() {
@@ -787,9 +1105,66 @@
       overlaySel.appendChild(opt);
     });
     overlaySel.addEventListener("change", (e) => {
+      stopMapPlayback();
       mapOverlayId = e.target.value === mapPrimaryId ? "" : e.target.value;
       if (e.target.value === mapPrimaryId) e.target.value = "";
       renderRouteMap();
+    });
+
+    // 播放與逐步控制列
+    const playBtn = document.getElementById("mapPlayBtn");
+    const prevBtn = document.getElementById("mapPrevBtn");
+    const nextBtn = document.getElementById("mapNextBtn");
+    const resetBtn = document.getElementById("mapResetBtn");
+
+    playBtn.addEventListener("click", () => {
+      const route = getTour(mapPrimaryId).route;
+      if (mapPlayTimer) {
+        stopMapPlayback();
+        return;
+      }
+      mapHoverStep = null;
+      if (mapActiveStep === null || mapActiveStep >= route.length - 1) {
+        mapActiveStep = 0;
+      } else {
+        mapActiveStep += 1;
+      }
+      playBtn.textContent = "⏸ 暫停播放";
+      applyMapHighlight();
+
+      mapPlayTimer = setInterval(() => {
+        const len = getTour(mapPrimaryId).route.length;
+        if (mapActiveStep === null || mapActiveStep >= len - 1) {
+          stopMapPlayback();
+          applyMapHighlight();
+          return;
+        }
+        mapActiveStep += 1;
+        applyMapHighlight();
+      }, 1150);
+    });
+
+    prevBtn.addEventListener("click", () => {
+      const len = getTour(mapPrimaryId).route.length;
+      stopMapPlayback();
+      mapHoverStep = null;
+      mapActiveStep = mapActiveStep === null ? len - 1 : Math.max(0, mapActiveStep - 1);
+      applyMapHighlight();
+    });
+
+    nextBtn.addEventListener("click", () => {
+      const len = getTour(mapPrimaryId).route.length;
+      stopMapPlayback();
+      mapHoverStep = null;
+      mapActiveStep = mapActiveStep === null ? 0 : Math.min(len - 1, mapActiveStep + 1);
+      applyMapHighlight();
+    });
+
+    resetBtn.addEventListener("click", () => {
+      stopMapPlayback();
+      mapHoverStep = null;
+      mapActiveStep = null;
+      applyMapHighlight();
     });
 
     renderRouteMap();

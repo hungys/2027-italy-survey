@@ -166,7 +166,7 @@
         <div class="section-head">
           <span class="section-kicker">04 · ITINERARIO SULLA MAPPA</span>
           <h2 class="section-title">義大利互動路線與連泊地圖</h2>
-          <p class="section-desc">點選任一行程觀看進出點、國內段航班、高速火車與五星連泊分布；開啟雙團疊加即可直覺對照「華航羅馬進出」與「長榮米蘭進出＋五漁村」動線差異。</p>
+          <p class="section-desc">地圖節點標示行程順序（①→⑬）與方向箭頭，按「播放動線」可一步步追蹤整趟走法，或滑過／點擊右側各站聚焦該段交通與連泊資訊。</p>
         </div>
 
         <div class="map-controls">
@@ -182,13 +182,24 @@
         <div class="map-layout">
           <div class="panel map-canvas-panel">
             <div class="map-legend">
-              <span><i class="lg-dot lg-solid"></i> 專車／巴士</span>
-              <span><i class="lg-dot lg-train"></i> 高速火車</span>
+              <span><i class="lg-num">1</i> 站點順序</span>
+              <span><i class="lg-hub">✈</i> 進出點</span>
+              <span><i class="lg-dot lg-solid"></i> 專車</span>
+              <span><i class="lg-dot lg-train"></i> 高鐵／火車</span>
               <span><i class="lg-dot lg-flight"></i> 國內班機</span>
               <span><i class="lg-ring"></i> 五星住宿</span>
-              <span><i class="lg-big"></i> 連泊 2 晚</span>
             </div>
+            <div class="map-flow-banner" id="mapFlowBanner"></div>
             <div class="svg-map-wrap" id="svgMapWrap"></div>
+            <div class="map-playback-bar" id="mapPlaybackBar">
+              <div class="map-pb-btns">
+                <button type="button" class="pb-btn pb-primary" id="mapPlayBtn">▶ 播放動線</button>
+                <button type="button" class="pb-btn" id="mapPrevBtn" aria-label="上一站">‹</button>
+                <button type="button" class="pb-btn" id="mapNextBtn" aria-label="下一站">›</button>
+                <button type="button" class="pb-btn pb-reset" id="mapResetBtn" hidden>全部路線</button>
+              </div>
+              <span class="map-step-status" id="mapStepStatus">點擊地圖圓點或右側清單可追蹤單段路線</span>
+            </div>
             <div class="map-tooltip" id="mapTooltip" hidden></div>
           </div>
 

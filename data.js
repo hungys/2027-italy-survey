@@ -87,6 +87,7 @@ window.ITALY_DATA = {
         milanDuomo: "米蘭大教堂電梯登頂",
         simCard: "未標明贈送"
       },
+      routeFlowSummary: "✈️ 羅馬進 → 南義(拿坡里/卡布里/馬特拉) → 🛫 國內線飛米蘭 → 🚄 威尼斯・佛羅倫斯 → 托斯卡尼 → ✈️ 羅馬出",
       route: [
         { city: "rome", label: "羅馬(抵達市區觀光)", nights: 0, mode: "flight_in" },
         { city: "naples", label: "拿坡里", nights: 1, stars: 4 },
@@ -212,6 +213,7 @@ window.ITALY_DATA = {
         milanDuomo: "米蘭大教堂電梯登頂（首尾2次停留）",
         simCard: "未標明贈送"
       },
+      routeFlowSummary: "✈️ 米蘭進 → 🛫 國內線飛巴里/馬特拉 → 南義(阿瑪菲/卡布里) → 羅馬 → 托斯卡尼・五漁村 → 佛羅倫斯 → 🚄 威尼斯 → ✈️ 米蘭出",
       route: [
         { city: "milan", label: "米蘭(抵達觀光)", nights: 0, mode: "flight_in" },
         { city: "matera", label: "馬特拉", nights: 2, stars: 5, legMode: "domestic" },
@@ -334,6 +336,7 @@ window.ITALY_DATA = {
         milanDuomo: "米蘭大教堂電梯登頂",
         simCard: "贈送歐洲 SIM 卡"
       },
+      routeFlowSummary: "✈️ 羅馬進 → 南義(拿坡里/卡布里/馬特拉) → 🛫 國內線飛米蘭 → 🚄 威尼斯・佛羅倫斯 → 托斯卡尼 → ✈️ 羅馬出",
       route: [
         { city: "rome", label: "羅馬(抵達市區觀光)", nights: 0, mode: "flight_in" },
         { city: "naples", label: "拿坡里/龐貝", nights: 1, stars: 4 },
@@ -390,11 +393,11 @@ window.ITALY_DATA = {
     tuscany:     { x: 252, y: 278, name: "托斯卡尼莊園", sub: "聖吉米納諾・田園莊園／溫泉鎮" },
     civita:      { x: 270, y: 322, name: "天空之城", sub: "白露里治奧孤山古城" },
     rome:        { x: 278, y: 368, name: "羅馬 / 梵蒂岡", sub: "FCO 華航直飛樞紐" },
-    naples:      { x: 356, y: 424, name: "拿坡里 / 龐貝", sub: "維蘇威古城" },
-    capri:       { x: 344, y: 454, name: "卡布里島", sub: "夢幻藍洞・菁選/雋品住島1晚" },
-    amalfi:      { x: 382, y: 446, name: "阿瑪菲海岸", sub: "波西塔諾・誠翔15住海岸1晚" },
-    matera:      { x: 456, y: 450, name: "馬特拉", sub: "千年石窟古城" },
-    alberobello: { x: 486, y: 432, name: "蘑菇村（阿貝羅貝洛）", sub: "普利亞圓錐石屋世界遺產" }
+    naples:      { x: 352, y: 416, name: "拿坡里 / 龐貝", sub: "維蘇威古城" },
+    capri:       { x: 334, y: 462, name: "卡布里島", sub: "夢幻藍洞・菁選/雋品住島1晚" },
+    amalfi:      { x: 388, y: 448, name: "阿瑪菲海岸", sub: "波西塔諾・誠翔15住海岸1晚" },
+    matera:      { x: 452, y: 452, name: "馬特拉", sub: "千年石窟古城" },
+    alberobello: { x: 496, y: 424, name: "蘑菇村（阿貝羅貝洛）", sub: "普利亞圓錐石屋世界遺產" }
   },
 
   // 景點與規格清單（供核心比較表用）
