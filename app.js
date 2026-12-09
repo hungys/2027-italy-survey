@@ -1,4 +1,4 @@
-// 2027 義大利蜜月五大行程互動比較應用程式
+// 2027 義大利蜜月三大行程互動比較應用程式
 
 (function () {
   const DATA = window.ITALY_DATA;
@@ -83,7 +83,7 @@
             </div>
             <div class="tc-stat">
               <span class="tc-stat-k">米其林摘星</span>
-              <span class="tc-stat-v">${t.michelinStars.join("+")}★${t.id === "makoto14" ? "+洞穴" : ""}</span>
+              <span class="tc-stat-v">${t.michelinStars.join("+")}★</span>
             </div>
             <div class="tc-stat">
               <span class="tc-stat-k">自理／中式</span>
@@ -117,7 +117,7 @@
     const metrics = [
       {
         title: "🏨 五星級住宿總晚數（越多越奢華）",
-        max: 6,
+        max: 5,
         items: TOURS.map((t) => ({
           name: t.shortName,
           val: t.fiveStarNights,
@@ -453,7 +453,7 @@
     },
     {
       cat: "attractions",
-      title: "📍 義大利 22 大必訪景點與贈品對照",
+      title: "📍 義大利 18 大必訪景點與贈品對照",
       rows: DATA.attractionRows.map((ar) => ({
         label: `${ar.name} <small style="color:#8A7C70;font-weight:400">(${ar.region})</small>`,
         diff: Boolean(ar.diffImportant),
@@ -549,7 +549,7 @@
   /* --------------------------------------------------------------------------
      5. 義大利互動路線地圖（自繪義式風格 SVG 地圖）
   -------------------------------------------------------------------------- */
-  let mapPrimaryId = "bt_shijing";
+  let mapPrimaryId = "primo14";
   let mapOverlayId = "";
 
   function setMapPrimary(id) {
@@ -621,9 +621,7 @@
       cinqueterre: { dx: -12, dy: 4,   anchor: "end" },
       pisa:        { dx: -12, dy: 4,   anchor: "end" },
       florence:    { dx: 13,  dy: 3,   anchor: "start" },
-      siena:       { dx: -13, dy: 4,   anchor: "end" },
       tuscany:     { dx: 14,  dy: 5,   anchor: "start" },
-      orvieto:     { dx: -13, dy: 4,   anchor: "end" },
       civita:      { dx: 13,  dy: 5,   anchor: "start" },
       rome:        { dx: -14, dy: 4,   anchor: "end" },
       naples:      { dx: -14, dy: -4,  anchor: "end" },
@@ -808,7 +806,7 @@
     if (region === "all") return true;
     if (region === "michelin") {
       const txt = `${d.meals.l} ${d.meals.d} ${(d.tags || []).join(" ")}`;
-      return txt.includes("米其林") || txt.includes("洞穴餐廳") || txt.includes("酒莊") || txt.includes("紅蝦");
+      return txt.includes("米其林") || txt.includes("紅蝦");
     }
     if (region === "south") {
       return d.region === "south";
@@ -820,7 +818,6 @@
       return (
         d.region === "florence" ||
         d.region === "tuscany" ||
-        d.route.includes("西恩納") ||
         d.route.includes("五漁村")
       );
     }
@@ -835,7 +832,7 @@
 
   function styleMealText(str) {
     if (!str) return "—";
-    if (str.includes("米其林") || str.includes("洞穴餐廳") || str.includes("酒莊") || str.includes("紅蝦")) {
+    if (str.includes("米其林") || str.includes("紅蝦")) {
       return `<span class="meal-star">★ ${str}</span>`;
     }
     if (str.includes("自理")) {
@@ -877,8 +874,8 @@
             .map((tg) => {
               let cls = "dc-tag";
               if (tg.includes("米其林") || tg.includes("五星") || tg.includes("紅蝦")) cls += " tag-gold";
-              else if (tg.includes("洞穴") || tg.includes("卡布里")) cls += " tag-wine";
-              else if (tg.includes("獨家") || tg.includes("酒莊") || tg.includes("西恩納")) cls += " tag-green";
+              else if (tg.includes("卡布里") || tg.includes("藍洞") || tg.includes("阿瑪菲")) cls += " tag-wine";
+              else if (tg.includes("獨家") || tg.includes("五漁村") || tg.includes("莊園")) cls += " tag-green";
               return `<span class="${cls}">${tg}</span>`;
             })
             .join("");
@@ -1045,7 +1042,7 @@
 
     const tf = document.getElementById("depTourFilter");
     tf.innerHTML =
-      `<button class="mini-btn active" data-t="all">全部 5 團</button>` +
+      `<button class="mini-btn active" data-t="all">全部 3 團</button>` +
       TOURS.map((t) => `<button class="mini-btn" data-t="${t.id}">${t.shortName}</button>`).join("");
 
     tf.addEventListener("click", (e) => {
